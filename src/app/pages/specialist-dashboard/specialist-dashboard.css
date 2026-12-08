@@ -15,12 +15,13 @@
   vertical-align: middle;
 }
 
-.screen-shell { display: flex; flex-direction: row-reverse; min-height: 100vh; width: 100%; background: #f8f9ff; }
-.calendar-main { display: flex; flex: 1; min-width: 0; flex-direction: column; overflow-y: auto; background: #f8f9ff; }
+.screen-shell { display: flex; flex-direction: row-reverse; min-height: 100vh; background: #f8f9ff; }
+.calendar-main { display: flex; flex: 1; min-width: 0; flex-direction: column; overflow-y: auto; }
 
 .dashboard-feedback, .profile-alert-banner, .calendar-header, .calendar-actions, .calendar-toolbar,
 .view-switch, .week-controls, .calendar-legend, .card-status-row, .report-filter-bar,
 .session-meta-line, .session-card-actions, .dashboard-brand, .dashboard-nav a, .sidebar-profile,
+.alert-content,
 .dialog-header, .manage-header-title, .add-heading, .apply-heading, .appointment-heading,
 .manage-actions, .schedule-info, .schedule-info-text, .schedule-info-meta, .work-day-header,
 .work-day-name, .period-row, .period-time, .period-actions, .session-heading, .session-detail-row,
@@ -41,7 +42,7 @@
 .dashboard-feedback { border: 1px solid #bbf7d0; background: #f0fdf4; color: #15803d; }
 .dashboard-feedback-error { border-color: #fecaca; background: #fef2f2; color: #b91c1c; }
 .profile-alert-banner { border: 1px solid #fde68a; background: #fffbeb; color: #92400e; }
-.alert-content { display: flex; align-items: center; gap: 12px; }
+.alert-content { gap: 12px; }
 .alert-icon { font-size: 22px; color: #d97706; }
 .alert-text strong { display: block; font-size: 13px; color: #78350f; }
 .alert-text p { margin: 2px 0 0; font-size: 12px; }
@@ -55,7 +56,6 @@
   gap: 20px; min-height: 80px; padding: 16px 32px;
   background: rgba(248, 249, 255, 0.85); backdrop-filter: blur(24px); box-shadow: 0 1px 8px rgba(0, 0, 0, 0.04);
 }
-.calendar-title { text-align: right; }
 .calendar-title h1 { margin: 0; color: #142a55; font-size: 22px; font-weight: 700; line-height: 34px; }
 .calendar-title p { margin: 2px 0 0; color: #40484a; font-size: 12px; }
 .calendar-actions { gap: 12px; }
@@ -256,7 +256,7 @@ button.daily-appointment-row:hover { filter: brightness(0.98); }
 .manage-header-title, .add-heading, .apply-heading, .appointment-heading, .manage-actions { gap: 12px; }
 .manage-actions { flex-direction: row-reverse; }
 .dialog-title-icon {
-  display: inline-flex; width: 40px; height: 40px; align-items: center; justify-content: center;
+  width: 40px; height: 40px;
   border-radius: 12px; border: 1px solid rgba(120, 160, 181, 0.4); background: #eff6f9; color: #427780; font-size: 20px;
 }
 .dialog-header h2 { margin: 0; color: #142a55; font-size: 20px; font-weight: 700; }
@@ -321,7 +321,6 @@ button.daily-appointment-row:hover { filter: brightness(0.98); }
 
 .session-header { padding: 24px 28px 17px; }
 .session-heading { gap: 10px; }
-.session-heading h2 { font-size: 20px; }
 .session-status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 9999px; font-size: 12px; font-weight: 700; }
 .session-status-badge i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .session-status-badge.slot-booked, .session-status-badge.slot-confirmed { background: #eff6f9; border: 1px solid #d0e2ec; color: #073285; }
@@ -329,7 +328,8 @@ button.daily-appointment-row:hover { filter: brightness(0.98); }
 .session-status-badge.slot-cancelled { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
 .session-status-badge.slot-available { background: #f0f7f8; border: 1px solid #d0e2ec; color: #2e646e; }
 
-.session-content { padding: 20px 28px 28px; display: flex; flex-direction: column; gap: 14px; }
+.session-content, .report-content, .report-view-content { display: flex; flex-direction: column; gap: 14px; }
+.session-content { padding: 20px 28px 28px; }
 .session-detail-row { gap: 14px; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9; }
 .session-detail-row:last-of-type { border-bottom: 0; padding-bottom: 6px; }
 .session-detail-icon { width: 36px; height: 36px; border-radius: 8px; border: 1px solid #d0e2ec; background: #f0f7f8; color: #2e646e; font-size: 18px; }
@@ -342,8 +342,7 @@ button.daily-appointment-row:hover { filter: brightness(0.98); }
   display: inline-flex; width: 100%; align-items: center; justify-content: center; gap: 8px;
   padding: 13px 16px; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer;
 }
-.session-start-button { border: 0; background: #e5e7eb; color: #9ca3af; cursor: not-allowed; }
-.session-start-button.start-enabled { background: #427780; color: #fff; cursor: pointer; }
+.session-start-button { border: 0; background: #427780; color: #fff; cursor: pointer; }
 .session-file-button { border: 2px solid #142a55; background: #fff; color: #142a55; }
 .session-primary-button { border: 0; background: #427780; color: #fff; }
 .session-primary-button.report-button { background: #d47644; }
@@ -391,7 +390,6 @@ button.daily-appointment-row:hover { filter: brightness(0.98); }
 .secondary-button { border: 1px solid #cbd5e1; background: #fff; color: #4b5563; }
 .danger-button { border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; }
 .danger-solid-button { border: 0; background: #ba1a1a; color: #fff; }
-.report-content, .report-view-content { display: flex; flex-direction: column; gap: 14px; }
 .report-footer { margin: 4px -24px -24px; }
 .report-view-content p { margin: 0; padding: 14px; border-radius: 10px; background: #f8fafc; color: #334155; font-size: 13px; line-height: 1.8; white-space: pre-wrap; }
 .report-privacy-note { color: #b45309; font-size: 11px; }
