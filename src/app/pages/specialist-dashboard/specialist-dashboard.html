@@ -1,8 +1,14 @@
 <div class="screen-shell" dir="rtl" lang="ar">
   <!-- Main Content Area -->
   <main id="calendar" class="calendar-main">
-    
-    <!-- Profile Completion Alert Banner (Criterion 7) -->
+    @if (updateNotice()) {
+      <p
+        class="dashboard-feedback"
+        [class.dashboard-feedback-error]="updateNotice().startsWith('تعذر') || updateNotice().startsWith('التخزين') || updateNotice().startsWith('لا يمكن')"
+        [attr.role]="updateNotice().startsWith('تعذر') || updateNotice().startsWith('التخزين') || updateNotice().startsWith('لا يمكن') ? 'alert' : 'status'"
+      >{{ updateNotice() }}</p>
+    }
+
     @if (!profileStatus().isComplete) {
       <div class="profile-alert-banner" role="alert">
         <div class="alert-content">
@@ -12,198 +18,323 @@
             <p>يرجى استكمال باقي خطوات التسجيل ورفع الشهادات لتفعيل الحجز المباشر لجميع المرضى على المنصة.</p>
           </div>
         </div>
-        <div class="alert-actions">
-          <button type="button" class="complete-profile-btn" (click)="navigateToIncompleteStep(7)">
-            استكمال البيانات
-            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
-          </button>
-          <button type="button" class="dismiss-alert-btn" (click)="toggleProfileCompletion()" title="محاكاة اكتمال الملف">
-            <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
-            تفعيل مؤقت
-          </button>
-        </div>
+        <button type="button" class="complete-profile-btn" (click)="navigateToIncompleteStep(7)">
+          استكمال البيانات
+          <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+        </button>
       </div>
     }
 
-    <!-- Dashboard Top Header -->
-    <header class="calendar-header">
-      <div class="calendar-title">
-        <h1>التقويم والمواعيد</h1>
-        <p>إدارة المواعيد الأسبوعية والجدول الزمني</p>
-      </div>
+    @if (activeSection() === 'calendar') {
+      <!-- Sticky Frosted Top Header (Figma 2131:2 / 2174:163) -->
+      <header class="calendar-header">
+        <div class="calendar-title">
+          <h1>التقويم والمواعيد</h1>
+          <p>إدارة أوقات التواجد والجلسات الأونلاين</p>
+        </div>
 
-      <div class="calendar-actions">
-        <button class="manage-schedule-action-btn" type="button" (click)="openManageDialog()">
-          <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
-          إدارة فترات العمل
-        </button>
-        <button class="add-appointment-button" type="button" (click)="openAddAppointment()">
-          <span class="material-symbols-outlined" aria-hidden="true">add</span>
-          إضافة موعد
-        </button>
-      </div>
-    </header>
+        <div class="calendar-actions">
+          <button class="add-appointment-button" type="button" (click)="openAddAppointment(undefined, undefined, 'available')">
+            <span class="material-symbols-outlined" aria-hidden="true">add</span>
+            إضافة فترة متاحة
+          </button>
+          <button class="manage-schedule-action-btn" type="button" (click)="openManageDialog()">
+            <span class="material-symbols-outlined" aria-hidden="true">tune</span>
+            إدارة فترات العمل
+          </button>
+        </div>
+      </header>
 
-    <!-- Toolbar Row: View toggle, Date navigation, Counters/Legend -->
-    <section class="calendar-toolbar" aria-label="خيارات التقويم">
-      <!-- Right: View switch -->
-      <div class="view-switch" aria-label="طريقة عرض التقويم">
-        <button type="button" [class.selected]="viewMode() === 'weekly'" (click)="viewMode.set('weekly')">أسبوع</button>
-        <button type="button" [class.selected]="viewMode() === 'daily'" (click)="viewMode.set('daily')">يوم</button>
-      </div>
+      <!-- Toolbar Row -->
+      <section class="calendar-toolbar" [class.daily-toolbar]="viewMode() === 'daily'" aria-label="خيارات التقويم">
+        <!-- Date navigation (Right in RTL) -->
+        <div class="week-controls">
+          <button
+            type="button"
+            class="nav-arrow-btn"
+            [attr.aria-label]="viewMode() === 'daily' ? 'اليوم السابق' : 'الأسبوع السابق'"
+            (click)="navigateCalendar(-1)"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+          </button>
+          <strong class="week-range-text">{{ viewMode() === 'daily' ? selectedDateLabel() : weekRange() }}</strong>
+          <button
+            type="button"
+            class="nav-arrow-btn"
+            [attr.aria-label]="viewMode() === 'daily' ? 'اليوم التالي' : 'الأسبوع التالي'"
+            (click)="navigateCalendar(1)"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+          </button>
+          <button type="button" class="today-btn" (click)="goToToday()">اليوم</button>
+        </div>
 
-      <!-- Center: Week navigation -->
-      <div class="week-controls">
-        <button type="button" class="nav-arrow-btn" aria-label="الأسبوع السابق" (click)="changeWeek(-1)">
-          <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
-        </button>
-        <strong class="week-range-text">{{ weekRange() }}</strong>
-        <button type="button" class="nav-arrow-btn" aria-label="الأسبوع التالي" (click)="changeWeek(1)">
-          <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
-        </button>
-        <button type="button" class="today-btn" (click)="goToToday()">اليوم</button>
-      </div>
+        <!-- View switch (Left in RTL) -->
+        <div class="view-switch" aria-label="طريقة عرض التقويم">
+          <button type="button" [class.selected]="viewMode() === 'weekly'" (click)="viewMode.set('weekly')">أسبوع</button>
+          <button type="button" [class.selected]="viewMode() === 'daily'" (click)="viewMode.set('daily')">يوم</button>
+        </div>
+      </section>
 
-      <!-- Left: Status Counters & Legend -->
-      <div class="calendar-legend">
-        <span class="legend-badge legend-available">
-          <i class="dot"></i>
-          متاح ({{ weeklyCounters().available }})
-        </span>
-        <span class="legend-badge legend-booked">
-          <i class="dot"></i>
-          محجوز ({{ weeklyCounters().booked }})
-        </span>
-        <span class="legend-badge legend-completed">
-          <i class="dot"></i>
-          مكتمل ({{ weeklyCounters().completed }})
-        </span>
-        @if (weeklyCounters().cancelled > 0) {
-          <span class="legend-badge legend-cancelled">
-            <i class="dot"></i>
-            ملغي ({{ weeklyCounters().cancelled }})
-          </span>
-        }
-      </div>
-    </section>
+      <div class="calendar-body">
+        <!-- Minimalist Visual Legend (Figma 2131:2 / 2174:163) -->
+        <div class="calendar-legend" [class.daily-legend]="viewMode() === 'daily'" aria-label="دليل حالات المواعيد">
+          <span class="legend-item legend-available"><i class="dot"></i>متاح للحجز</span>
+          <span class="legend-item legend-booked"><i class="dot"></i>محجوز</span>
+          <span class="legend-item legend-completed"><i class="dot"></i>تمت</span>
+          <span class="legend-item legend-closed"><i class="dot"></i>مغلق</span>
+        </div>
 
-    <!-- Calendar Grid (Weekly or Daily View) -->
-    <section class="calendar-grid" [class.daily-view]="viewMode() === 'daily'" aria-label="جدول المواعيد الأسبوعي">
-      @for (day of visibleCalendarDays(); track day.key) {
-        <div
-          class="calendar-day"
-          [class.calendar-day-active]="day.active"
-          (click)="selectCalendarDay(day.key)"
-        >
-          <!-- Day Header -->
-          <div class="calendar-day-heading">
-            <span class="day-label">{{ day.label }}</span>
-            <strong class="day-number" [class.active-date]="day.isToday || day.active">{{ day.date }}</strong>
-            <span class="day-slot-count">
-              @if (day.appointments.length > 0) {
-                {{ day.appointments.length }} مواعيد
-              } @else {
-                لا توجد مواعيد
-              }
-            </span>
-          </div>
-
-          <!-- Appointments List in this Day -->
-          <div class="calendar-day-slots">
-            @for (apt of day.appointments; track apt.id) {
-              <div
-                class="appointment-card"
-                [ngClass]="getStatusClass(apt.status)"
-                (click)="$event.stopPropagation(); openEditAppointment(apt)"
-                [attr.title]="'انقر لتعديل موعد ' + apt.patientName"
-              >
-                <div class="card-top-row">
-                  <span class="patient-name">{{ apt.patientName }}</span>
-                  <span class="card-status-pill">{{ getStatusLabel(apt.status) }}</span>
-                </div>
-
-                <div class="card-time-row">
-                  <span class="material-symbols-outlined time-icon" aria-hidden="true">schedule</span>
-                  <span class="time-range">{{ formatTime(apt.startTime) }} - {{ formatTime(apt.endTime) }}</span>
-                </div>
-
-                <div class="card-meta-row">
-                  <span class="session-type-badge">
-                    <span class="material-symbols-outlined" aria-hidden="true">
-                      {{ apt.sessionType === 'online' ? 'videocam' : 'location_on' }}
+        <!-- Calendar Grid (Weekly or Daily View) -->
+        <section class="calendar-grid" [class.daily-view]="viewMode() === 'daily'" aria-label="جدول المواعيد">
+          @if (viewMode() === 'daily') {
+            @for (day of visibleCalendarDays(); track day.key) {
+              <section class="daily-agenda" [attr.aria-label]="'مواعيد يوم ' + day.label">
+                @if (!hasDailyEntries(day)) {
+                  <p class="daily-empty-state">لا توجد جلسات أو فترات مغلقة في هذا اليوم.</p>
+                }
+                @for (period of day.workPeriods; track period.id) {
+                  @if (period.status === 'closed') {
+                    <div class="daily-appointment-row slot-closed">
+                      <span class="daily-entry-icon material-symbols-outlined" aria-hidden="true">lock</span>
+                      <span class="daily-entry-content">
+                        <strong>مغلق <span class="closed-sublabel">(استراحة مجدولة)</span></strong>
+                        <small>{{ formatTime(period.startTime) }} - {{ formatTime(period.endTime) }}</small>
+                      </span>
+                    </div>
+                  }
+                }
+                @for (apt of day.appointments; track apt.id) {
+                  <button
+                    type="button"
+                    class="daily-appointment-row"
+                    [ngClass]="getStatusClass(apt.status)"
+                    (click)="openSessionDetails(apt)"
+                    [attr.aria-label]="'عرض تفاصيل جلسة ' + apt.patientName"
+                  >
+                    <span class="daily-entry-icon material-symbols-outlined" aria-hidden="true">
+                      {{ getDailyStatusIcon(apt.status) }}
                     </span>
-                    {{ apt.sessionType === 'online' ? 'أونلاين' : 'حضوري' }}
-                  </span>
-                  @if (apt.patientPhone) {
-                    <span class="patient-phone">{{ apt.patientPhone }}</span>
+                    <span class="daily-entry-content">
+                      <strong>
+                        {{ getStatusLabel(apt.status) }}
+                        @if (apt.status !== 'available' && apt.patientName) {
+                          <span class="daily-patient-sub">· {{ apt.patientName }}</span>
+                        }
+                      </strong>
+                      <small>{{ formatTime(apt.startTime) }} - {{ formatTime(apt.endTime) }}</small>
+                    </span>
+                    @if (apt.status !== 'cancelled') {
+                      <span class="daily-entry-arrow material-symbols-outlined" aria-hidden="true">chevron_left</span>
+                    }
+                  </button>
+                }
+              </section>
+            }
+          } @else {
+            @for (day of visibleCalendarDays(); track day.key) {
+              <div
+                class="calendar-day"
+                [class.calendar-day-active]="day.active"
+                (click)="selectCalendarDay(day.key)"
+              >
+                <div class="calendar-day-heading">
+                  <span class="day-label" [class.active-day-label]="day.isToday || day.active">{{ day.label }}</span>
+                  <strong class="day-number" [class.active-date]="day.isToday || day.active">{{ day.date }}</strong>
+                </div>
+
+                <div class="calendar-day-slots" [class.empty-well]="day.appointments.length === 0">
+                  @for (period of day.workPeriods; track period.id) {
+                    @if (period.status === 'closed') {
+                      <div class="appointment-card slot-cancelled">
+                        <div class="card-status-row">
+                          <span class="material-symbols-outlined slot-icon" aria-hidden="true">lock</span>
+                          <span class="slot-label">مغلق</span>
+                        </div>
+                        <span class="time-range">{{ formatTime(period.startTime) }} - {{ formatTime(period.endTime) }}</span>
+                      </div>
+                    }
+                  }
+
+                  @for (apt of day.appointments; track apt.id) {
+                    <div
+                      class="appointment-card"
+                      [ngClass]="getStatusClass(apt.status)"
+                      role="button"
+                      tabindex="0"
+                      (click)="$event.stopPropagation(); openSessionDetails(apt)"
+                      (keydown.enter)="$event.stopPropagation(); openSessionDetails(apt)"
+                      (keydown.space)="$event.preventDefault(); $event.stopPropagation(); openSessionDetails(apt)"
+                      [attr.title]="apt.patientName"
+                    >
+                      <div class="card-status-row">
+                        @if (apt.status === 'booked' || apt.status === 'confirmed') {
+                          <span class="slot-dot" aria-hidden="true"></span>
+                        } @else {
+                          <span class="material-symbols-outlined slot-icon" aria-hidden="true">
+                            {{ getDailyStatusIcon(apt.status) }}
+                          </span>
+                        }
+                        <span class="slot-label">{{ getStatusLabel(apt.status) }}</span>
+                      </div>
+                      <span class="time-range">{{ formatTime(apt.startTime) }} - {{ formatTime(apt.endTime) }}</span>
+                    </div>
                   }
                 </div>
               </div>
             }
+          }
+        </section>
+      </div>
+    } @else {
+      <!-- Sessions View (Figma 2224:2 / 2225:160 / 2232:278) -->
+      <section class="sessions-canvas" aria-label="إدارة الجلسات">
+        <header class="sessions-page-header">
+          <h1>الجلسات</h1>
+          <p>متابعة الجلسات، إتمام التقارير السريرية</p>
+        </header>
 
-            <!-- Quick Add Appointment Button for this Day -->
-            <button
-              type="button"
-              class="quick-add-slot-btn"
-              (click)="$event.stopPropagation(); openAddAppointment(day.key, day.fullDateStr)"
-            >
-              <span class="material-symbols-outlined" aria-hidden="true">add</span>
-              <span>حجز موعد جديد</span>
-            </button>
-          </div>
+        <div class="sessions-tablist" role="tablist" aria-label="حالة الجلسات">
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="sessionsTab() === 'upcoming'"
+            [class.active-tab]="sessionsTab() === 'upcoming'"
+            (click)="sessionsTab.set('upcoming')"
+          >القادمة</button>
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="sessionsTab() === 'completed'"
+            [class.active-tab]="sessionsTab() === 'completed'"
+            (click)="sessionsTab.set('completed')"
+          >المنتهية</button>
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="sessionsTab() === 'cancelled'"
+            [class.active-tab]="sessionsTab() === 'cancelled'"
+            (click)="sessionsTab.set('cancelled')"
+          >الملغاة</button>
         </div>
-      }
-    </section>
 
-    <!-- Bottom Secondary CTA -->
-    <div class="calendar-bottom-actions">
-      <button class="manage-schedule-button" type="button" (click)="openManageDialog()">
-        <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
-        إدارة فترات العمل الأسبوعية
-      </button>
-    </div>
+        @if (sessionsTab() === 'completed') {
+          <div class="report-filter-bar">
+            <span class="filter-caption">حالة التقرير:</span>
+            <button type="button" class="filter-pill" [class.active-pill]="reportFilter() === 'all'" (click)="reportFilter.set('all')">الكل</button>
+            <button type="button" class="filter-pill" [class.active-pill]="reportFilter() === 'incomplete'" (click)="reportFilter.set('incomplete')">تقارير غير مكتملة</button>
+            <button type="button" class="filter-pill" [class.active-pill]="reportFilter() === 'completed'" (click)="reportFilter.set('completed')">مكتمل</button>
+          </div>
+        }
+
+        <div class="sessions-list">
+          @if (filteredSessions().length === 0) {
+            <p class="daily-empty-state">لا توجد جلسات ضمن هذا التصنيف.</p>
+          }
+          @for (session of filteredSessions(); track session.id) {
+            <article class="session-list-card">
+              <div class="session-card-info">
+                <h2>{{ session.patientName }}</h2>
+                @if (session.patientAge) {
+                  <span class="session-age">{{ session.patientAge }} سنوات</span>
+                }
+                <div class="session-meta-line">
+                  <span>
+                    <span class="material-symbols-outlined" aria-hidden="true">calendar_today</span>
+                    {{ formattedSessionDate(session) }}
+                  </span>
+                  <span>
+                    <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
+                    {{ formatTime(session.startTime) }} - {{ formatTime(session.endTime) }}
+                  </span>
+                  <span>
+                    <span class="material-symbols-outlined" aria-hidden="true">timer</span>
+                    {{ sessionDuration(session) }}
+                  </span>
+                </div>
+              </div>
+
+              @if (session.status === 'completed' && session.reportStatus === 'draft') {
+                <span class="session-list-badge badge-draft">مسودة</span>
+              } @else if (session.status === 'completed' && session.reportStatus === 'completed') {
+                <span class="session-list-badge badge-done">مكتمل</span>
+              } @else if (session.status === 'cancelled') {
+                <span class="session-list-badge badge-cancelled">ملغاة</span>
+              }
+
+              <div class="session-card-actions">
+                @if (session.status === 'completed') {
+                  @if (session.reportStatus === 'completed') {
+                    <button type="button" class="session-action-teal" (click)="openReportView(session)">عرض التقرير</button>
+                  } @else if (session.reportStatus === 'draft') {
+                    <button type="button" class="session-action-orange" (click)="openReportEditor(session)">استكمال التقرير</button>
+                  } @else {
+                    <button type="button" class="session-action-orange" (click)="openReportEditor(session)">كتابة التقرير</button>
+                  }
+                } @else if (session.status === 'booked' || session.status === 'confirmed' || session.status === 'in_progress') {
+                  <button type="button" class="session-action-teal" (click)="openSessionDetails(session)">تفاصيل الجلسة</button>
+                }
+                <button type="button" class="session-action-outline" (click)="showPatientFileUnavailable()">عرض ملف الحالة</button>
+              </div>
+            </article>
+          }
+        </div>
+      </section>
+    }
   </main>
 
-  <!-- Right Sidebar (RTL) matching Reference Screenshot -->
+  <!-- Persistent RTL Sidebar (Figma 2131:2 / 2174:163 / 2224:2) -->
   <aside class="dashboard-sidebar" aria-label="القائمة الجانبية">
     <div>
-      <!-- Brand Logo -->
       <a class="dashboard-brand" routerLink="/" aria-label="ADHD Compass - الصفحة الرئيسية">
-        <span class="brand-mark material-symbols-outlined" aria-hidden="true">spa</span>
+        <img class="brand-logo" src="ADHD-Logo.png" alt="ADHD Compass" width="40" height="40" />
         <div class="brand-text">
           <strong>ADHD Compass</strong>
-          <small>رفيقك نحو رعاية صحية أفضل</small>
+          <small>بوابة المتخصصين</small>
         </div>
       </a>
 
-      <!-- Navigation Links -->
       <nav class="dashboard-nav" aria-label="التنقل الرئيسي">
-        <a class="current" href="#calendar" aria-current="page">
-          <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>
+        <a href="#overview" (click)="$event.preventDefault(); showUnavailableSection('نظرة عامة')">
+          <span class="material-symbols-outlined" aria-hidden="true">grid_view</span>
+          نظرة عامة
+        </a>
+        <a
+          [class.current]="activeSection() === 'calendar'"
+          [attr.aria-current]="activeSection() === 'calendar' ? 'page' : null"
+          href="#calendar"
+          (click)="$event.preventDefault(); setSection('calendar')"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">calendar_today</span>
           التقويم والمواعيد
+        </a>
+        <a
+          [class.current]="activeSection() === 'sessions'"
+          [attr.aria-current]="activeSection() === 'sessions' ? 'page' : null"
+          href="#sessions"
+          (click)="$event.preventDefault(); setSection('sessions')"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">video_chat</span>
+          الجلسات
+        </a>
+        <a href="#earnings" (click)="$event.preventDefault(); showUnavailableSection('الأرباح')">
+          <span class="material-symbols-outlined" aria-hidden="true">account_balance_wallet</span>
+          الأرباح
         </a>
         <a href="#profile" (click)="$event.preventDefault(); navigateToIncompleteStep(1)">
           <span class="material-symbols-outlined" aria-hidden="true">person</span>
           الملف الشخصي
         </a>
-        <a href="#messages" (click)="$event.preventDefault()">
-          <span class="material-symbols-outlined" aria-hidden="true">chat</span>
-          الرسائل
-        </a>
-        <a href="#settings" (click)="$event.preventDefault()">
-          <span class="material-symbols-outlined" aria-hidden="true">settings</span>
-          الإعدادات
-        </a>
       </nav>
     </div>
 
-    <!-- Bottom Specialist Profile Box -->
     <div class="sidebar-profile">
-      <div class="profile-avatar">س.أ</div>
+      <img class="profile-avatar-img" src="ADHD-Logo.png" alt="" width="40" height="40" />
       <div class="profile-info">
         <strong>{{ profileStatus().specialistName }}</strong>
         <small>{{ profileStatus().specialistTitle }}</small>
       </div>
+      <span class="material-symbols-outlined profile-chevron" aria-hidden="true">keyboard_arrow_down</span>
     </div>
   </aside>
 </div>
@@ -211,20 +342,255 @@
 <!-- ========================================== -->
 <!-- MODALS & DIALOGS -->
 <!-- ========================================== -->
-
 @if (dialogView(); as activeDialog) {
   <div class="modal-backdrop" (click)="closeDialog()">
     <section
       class="schedule-dialog"
       [class.wide-dialog]="activeDialog === 'manage'"
+      [class.session-dialog]="activeDialog === 'session-details' || activeDialog === 'cancel-confirmation' || activeDialog === 'delete-appointment-confirmation' || activeDialog === 'report-editor' || activeDialog === 'report-view' || activeDialog === 'delete-period-confirmation' || activeDialog === 'booked-period-alert'"
       role="dialog"
       aria-modal="true"
+      [attr.aria-labelledby]="activeDialog === 'session-details' ? 'session-details-title' : null"
       (click)="$event.stopPropagation()"
     >
-      <!-- ======================================== -->
-      <!-- MODAL 3: Manage Weekly Working Periods -->
-      <!-- ======================================== -->
-      @if (activeDialog === 'manage') {
+      @if (activeDialog === 'session-details' && selectedAppointment(); as session) {
+        <header class="dialog-header session-header">
+          <div class="session-heading">
+            <h2 id="session-details-title">تفاصيل الجلسة</h2>
+            <span class="session-status-badge" [ngClass]="getStatusClass(session.status)">
+              <i></i>{{ getStatusLabel(session.status) }}
+            </span>
+          </div>
+          <button type="button" class="dialog-close-icon" aria-label="إغلاق" (click)="closeDialog()">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+        </header>
+
+        <div class="dialog-content session-content">
+          <div class="session-detail-row">
+            <span class="session-detail-icon material-symbols-outlined" aria-hidden="true">person</span>
+            <div class="patient-inline">
+              <strong>{{ session.patientName }}</strong>
+              @if (session.patientAge) {
+                <span class="age-dot">•</span>
+                <small>{{ session.patientAge }} سنوات</small>
+              }
+            </div>
+          </div>
+          <div class="session-detail-row">
+            <span class="session-detail-icon material-symbols-outlined" aria-hidden="true">calendar_today</span>
+            <div>
+              <strong>{{ formattedSessionDate(session) }}</strong>
+              <small>{{ formatTime(session.startTime) }} - {{ formatTime(session.endTime) }}</small>
+            </div>
+          </div>
+          <div class="session-detail-row">
+            <span class="session-detail-icon material-symbols-outlined" aria-hidden="true">timer</span>
+            <div>
+              <small>المدة: {{ sessionDuration(session) }}</small>
+            </div>
+          </div>
+          @if (session.status === 'completed') {
+            <div class="session-detail-row report-status-row">
+              <span class="session-detail-icon material-symbols-outlined" aria-hidden="true">clinical_notes</span>
+              <div><small>حالة التقرير</small><strong>{{ isReportPending(session) ? 'بانتظار إكمال التقرير' : 'مكتمل' }}</strong></div>
+            </div>
+          }
+
+          @if (sessionActionNotice()) {
+            <p class="session-feedback" role="status">{{ sessionActionNotice() }}</p>
+          }
+
+          <div class="session-actions">
+            @if (session.status === 'booked' || session.status === 'confirmed') {
+              <button
+                type="button"
+                class="session-start-button"
+                [class.start-enabled]="session.status === 'booked' || session.status === 'confirmed'"
+                (click)="startSession(session.id)"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">videocam</span>
+                بدء الجلسة
+              </button>
+              <button type="button" class="session-file-button" (click)="showPatientFileUnavailable()">
+                <span class="material-symbols-outlined" aria-hidden="true">folder_shared</span>
+                عرض ملف الحالة
+              </button>
+              @if (session.status === 'booked') {
+                <button type="button" class="session-confirm-link" (click)="confirmAppointment(session.id)">
+                  تأكيد حضور الجلسة
+                </button>
+              }
+              <button type="button" class="session-cancel-button" (click)="openCancellationConfirmation()">
+                <span class="material-symbols-outlined" aria-hidden="true">event_busy</span>
+                إلغاء الجلسة
+              </button>
+            }
+            @if (session.status === 'in_progress') {
+              <button type="button" class="session-primary-button" (click)="finishSession(session.id)">
+                <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+                إنهاء الجلسة
+              </button>
+            }
+            @if (session.status === 'completed') {
+              @if (isReportPending(session)) {
+                <button type="button" class="session-primary-button report-button" (click)="openReportEditor()">
+                  <span class="material-symbols-outlined" aria-hidden="true">edit_document</span>
+                  {{ session.reportStatus === 'draft' ? 'استكمال التقرير' : 'كتابة التقرير' }}
+                </button>
+              } @else {
+                <button type="button" class="session-primary-button" (click)="openReportView()">
+                  <span class="material-symbols-outlined" aria-hidden="true">description</span>
+                  عرض التقرير
+                </button>
+              }
+              <button type="button" class="session-file-button" (click)="showPatientFileUnavailable()">
+                <span class="material-symbols-outlined" aria-hidden="true">folder_shared</span>
+                عرض ملف الحالة
+              </button>
+            }
+            @if (session.status === 'available') {
+              <button type="button" class="session-file-button" (click)="openEditAppointment(session)">تعديل الفترة المتاحة</button>
+            }
+          </div>
+        </div>
+      }
+
+      @else if (activeDialog === 'cancel-confirmation' && selectedAppointment(); as session) {
+        <header class="dialog-header confirm-header">
+          <div class="confirm-heading">
+            <span class="confirm-warning-icon material-symbols-outlined" aria-hidden="true">warning</span>
+            <div><h2>تأكيد إلغاء الجلسة</h2><p>إجراء غير قابل للتراجع</p></div>
+          </div>
+          <button type="button" class="dialog-close-icon" aria-label="إغلاق" (click)="dialogView.set('session-details')">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+        </header>
+        <div class="dialog-content confirmation-content">
+          <p>
+            إلغاء جلسة <strong>{{ session.patientName }}</strong> سيؤدي إلى إغلاق الموعد تلقائياً (مغلق) وعدم إتاحته للحجز هذا الأسبوع، مع إرسال إشعار عبر واتساب وفريق الدعم لإبلاغ المريض.
+          </p>
+          <div class="confirmation-actions">
+            <button type="button" class="secondary-button" (click)="dialogView.set('session-details')">تراجع</button>
+            <button type="button" class="danger-solid-button" (click)="cancelAppointment(session.id)">
+              <span class="material-symbols-outlined" aria-hidden="true">cancel</span>
+              تأكيد الإلغاء
+            </button>
+          </div>
+        </div>
+      }
+
+      @else if (activeDialog === 'delete-appointment-confirmation' && selectedAppointment(); as session) {
+        <header class="dialog-header confirm-header">
+          <div class="confirm-heading">
+            <span class="confirm-warning-icon material-symbols-outlined" aria-hidden="true">warning</span>
+            <div><h2>تأكيد حذف الموعد</h2><p>سيُحذف الموعد من البيانات المحفوظة محلياً</p></div>
+          </div>
+          <button type="button" class="dialog-close-icon" aria-label="إغلاق" (click)="dialogView.set('appointment')">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+        </header>
+        <div class="dialog-content confirmation-content">
+          <p>هل تريد حذف موعد <strong>{{ session.patientName }}</strong> نهائياً؟</p>
+          <div class="confirmation-actions">
+            <button type="button" class="secondary-button" (click)="dialogView.set('appointment')">تراجع</button>
+            <button type="button" class="danger-button" (click)="confirmDeleteAppointment()">حذف الموعد</button>
+          </div>
+        </div>
+      }
+
+      @else if (activeDialog === 'report-editor' && selectedAppointment(); as session) {
+        <header class="dialog-header">
+          <div><h2>إكمال تقرير الجلسة</h2><p>{{ session.patientName }} · {{ formattedSessionDate(session) }}</p></div>
+          <button type="button" class="dialog-close-icon" aria-label="إغلاق" (click)="closeDialog()">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+        </header>
+        <form class="dialog-content report-content" (submit)="saveReport($event)">
+          <label class="field-label" for="session-report">محتوى التقرير</label>
+          <textarea
+            id="session-report"
+            class="textarea-input report-textarea"
+            rows="7"
+            [value]="reportDraft()"
+            (input)="reportDraft.set($any($event.target).value)"
+            required
+          ></textarea>
+          @if (sessionActionNotice()) {
+            <p class="form-error" role="alert">{{ sessionActionNotice() }}</p>
+          }
+          <footer class="dialog-footer report-footer">
+            <button type="button" class="secondary-button" (click)="saveReportDraft()">حفظ كمسودة</button>
+            <button type="submit" class="primary-button">حفظ التقرير</button>
+          </footer>
+        </form>
+      }
+
+      @else if (activeDialog === 'report-view' && selectedAppointment(); as session) {
+        <header class="dialog-header">
+          <div><h2>تقرير الجلسة</h2><p>{{ session.patientName }} · {{ formattedSessionDate(session) }}</p></div>
+          <button type="button" class="dialog-close-icon" aria-label="إغلاق" (click)="closeDialog()">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+        </header>
+        <div class="dialog-content report-view-content">
+          <p>{{ session.reportText }}</p>
+          <small class="report-privacy-note">التقرير متاح خلال الجلسة الحالية فقط؛ لا يتوفر حالياً حفظ آمن أو مزامنة مع الخادم.</small>
+          <button type="button" class="secondary-button" (click)="dialogView.set('session-details')">العودة إلى تفاصيل الجلسة</button>
+        </div>
+      }
+
+      @else if (activeDialog === 'booked-period-alert' && bookedPeriodAction(); as action) {
+        <header class="dialog-header confirm-header">
+          <div class="confirm-heading">
+            <span class="confirm-warning-icon material-symbols-outlined" aria-hidden="true">event_busy</span>
+            <div>
+              <h2>فترة عمل تحتوي على حجوزات قائمة</h2>
+              <p>{{ action.mode === 'delete' ? 'تطبيق الحذف بدءاً من الأسبوع القادم' : 'تطبيق التعديل بدءاً من الأسبوع القادم' }}</p>
+            </div>
+          </div>
+          <button type="button" class="dialog-close-icon" aria-label="إغلاق" (click)="dialogView.set('manage')">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+        </header>
+        <div class="dialog-content confirmation-content">
+          <p>
+            هذه الفترة تحتوي على جلسات محجوزة بالفعل خلال الأسبوع الحالي. حرصاً على استقرار مواعيد المرضى، سيستمر الجدول الحالي هذا الأسبوع ويُطبق {{ action.mode === 'delete' ? 'حذفك' : 'تعديلك' }} تلقائياً بدءاً من الأسبوع القادم.
+          </p>
+          <div class="booked-count-pill">
+            <i></i>{{ action.bookedCount }} جلسات نشطة مؤكدة
+          </div>
+          <div class="confirmation-actions">
+            <button type="button" class="secondary-button" (click)="dialogView.set('manage')">إلغاء</button>
+            <button type="button" class="primary-button" (click)="proceedBookedPeriodAction()">
+              {{ action.mode === 'delete' ? 'متابعة الحذف' : 'متابعة التعديل' }}
+            </button>
+          </div>
+        </div>
+      }
+
+      @else if (activeDialog === 'delete-period-confirmation' && deletePeriodTarget(); as target) {
+        <header class="dialog-header confirm-header">
+          <div class="confirm-heading">
+            <span class="confirm-warning-icon material-symbols-outlined" aria-hidden="true">warning</span>
+            <div><h2>تأكيد حذف الفترة</h2><p>{{ getDayLabel(target.day) }}</p></div>
+          </div>
+          <button type="button" class="dialog-close-icon" aria-label="إغلاق" (click)="dialogView.set('manage')">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+        </header>
+        <div class="dialog-content confirmation-content">
+          <p>سيتم إزالة الفترة من مسودة الجدول. لن يتغير الجدول الحالي حتى تأكيد التغييرات للأسبوع القادم.</p>
+          @if (formError()) { <p class="form-error" role="alert">{{ formError() }}</p> }
+          <div class="confirmation-actions">
+            <button type="button" class="secondary-button" (click)="dialogView.set('manage')">تراجع</button>
+            <button type="button" class="danger-button" (click)="confirmDeletePeriod()">حذف الفترة</button>
+          </div>
+        </div>
+      }
+
+      <!-- Manage Weekly Working Periods (Figma 2141:255) -->
+      @else if (activeDialog === 'manage') {
         <header class="dialog-header manage-header">
           <div class="manage-header-title">
             <span class="dialog-title-icon material-symbols-outlined" aria-hidden="true">schedule</span>
@@ -242,25 +608,17 @@
         </header>
 
         <div class="dialog-content manage-content">
-          <!-- Copy schedule banner / toolbar -->
-          <div class="copy-schedule-banner">
-            <div class="banner-info">
-              <span class="material-symbols-outlined" aria-hidden="true">event_repeat</span>
-              <div>
-                <strong>تطبيق الجدول تلقائياً على جميع الأسابيع القادمة</strong>
-                <p>يمكنك نسخ وتطبيق هذا التوزيع تلقائياً للأسبوع القادم بدون إعادة إدخالها يدوياً.</p>
-              </div>
-            </div>
-            <button type="button" class="copy-btn" (click)="openApplyScheduleDialog()">
-              <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>
-              نسخ الجدول للأسبوع القادم
-            </button>
-          </div>
-
           <div class="schedule-info">
-            <span class="material-symbols-outlined" aria-hidden="true">info</span>
-            <p>الجدول يتكرر أسبوعياً ويتيح للمرضى حجز الجلسات وفق هذه الفترات المعلنة.</p>
-            <strong>إجمالي فترات العمل: {{ totalPeriods() }}</strong>
+            <div class="schedule-info-text">
+              <span class="material-symbols-outlined" aria-hidden="true">info</span>
+              <p>الجدول يتكرر أسبوعياً ويتيح للمرضى حجز الجلسات وفق هذه الفترات.</p>
+            </div>
+            <div class="schedule-info-meta">
+              @if (scheduleHasChanges()) {
+                <button type="button" class="copy-btn" (click)="openApplyScheduleDialog()">تأكيد للأسبوع القادم</button>
+              }
+              <strong>إجمالي الفترات: {{ totalPeriods() }}</strong>
+            </div>
           </div>
 
           @if (updateNotice()) {
@@ -270,7 +628,6 @@
             <p class="form-error-banner" role="alert">{{ formError() }}</p>
           }
 
-          <!-- Daily Breakdown List -->
           <div class="work-day-list">
             @for (day of workDays(); track day.key) {
               <section class="work-day">
@@ -279,15 +636,14 @@
                     <span class="day-dot" [class.day-dot-active]="isDayActive(day)"></span>
                     <h3>{{ day.label }}</h3>
                     @if (isDayActive(day)) {
-                      <span class="day-active-badge">يوم عمل</span>
-                      <small class="day-hours-summary">{{ calculateDayTotalHours(day) }}</small>
+                      <span class="day-active-badge">نشط في الحجز</span>
                     } @else {
                       <span class="day-inactive-badge">يوم عطلة</span>
                     }
                   </div>
                   <button type="button" class="add-another-button" (click)="openAddPeriod(day.key)">
                     <span class="material-symbols-outlined" aria-hidden="true">add_circle</span>
-                    إضافة فترة
+                    إضافة فترة أخرى
                   </button>
                 </header>
 
@@ -296,27 +652,27 @@
                 }
 
                 @for (period of day.periods; track period.id) {
-                  <div class="period-row">
+                  @let booked = getBookedCountForPeriod(day.key, period);
+                  <div class="period-row" [class.period-row-booked]="booked > 0">
                     <div class="period-time">
                       <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
-                      <strong>{{ formatTimeEn(period.startTime) }} - {{ formatTimeEn(period.endTime) }}</strong>
-                      <span class="duration-tag">{{ calculateDurationHours(period.startTime, period.endTime) }}</span>
+                      <strong dir="ltr">{{ formatTimeEn(period.startTime) }} – {{ formatTimeEn(period.endTime) }}</strong>
                     </div>
 
-                    <span class="period-status" [class.period-status-closed]="period.status === 'closed'">
-                      <i></i>{{ periodStatusLabel(period) }}
+                    <span
+                      class="period-status"
+                      [class.period-status-booked]="booked > 0"
+                      [class.period-status-available]="booked === 0 && period.status === 'available'"
+                      [class.period-status-closed]="period.status === 'closed'"
+                    >
+                      <i></i>{{ booked > 0 ? periodStatusLabel(period, day.key) : (period.status === 'closed' ? 'مغلقة بالكامل' : 'متاحة بالكامل للحجز') }}
                     </span>
 
                     <div class="period-actions">
                       <button type="button" aria-label="تعديل الفترة" title="تعديل الفترة" (click)="openEditPeriod(day.key, period)">
                         <span class="material-symbols-outlined" aria-hidden="true">edit</span>
                       </button>
-                      <button
-                        type="button"
-                        aria-label="حذف الفترة"
-                        title="حذف الفترة"
-                        (click)="deletePeriod(day.key, period)"
-                      >
+                      <button type="button" aria-label="حذف الفترة" title="حذف الفترة" (click)="requestDeletePeriod(day.key, period)">
                         <span class="material-symbols-outlined" aria-hidden="true">delete</span>
                       </button>
                     </div>
@@ -332,9 +688,7 @@
         </footer>
       }
 
-      <!-- ======================================== -->
-      <!-- MODAL 2: Add / Edit Working Period -->
-      <!-- ======================================== -->
+      <!-- Add / Edit Working Period -->
       @else if (activeDialog === 'add-period') {
         <header class="dialog-header add-header">
           <div class="add-heading">
@@ -350,7 +704,6 @@
         </header>
 
         <form class="dialog-content add-content" (submit)="savePeriod($event)">
-          <!-- Day selector pills -->
           <div class="form-field">
             <div class="field-heading">
               <label>اختر اليوم <span>*</span></label>
@@ -377,7 +730,6 @@
             </div>
           </div>
 
-          <!-- Time Inputs -->
           <div class="time-fields">
             <label class="form-field">
               <span class="field-label">وقت البدء <i>*</i></span>
@@ -402,7 +754,6 @@
             <p class="form-error" role="alert">{{ formError() }}</p>
           }
 
-          <!-- Informational Notice Box -->
           <div class="schedule-note">
             <span class="material-symbols-outlined" aria-hidden="true">info</span>
             <p>ملاحظة: الفترات المضافة هنا تتيح للمرضى حجز جلسات خلالها. تأكد من عدم تعارض الأوقات مع فترات عمل سابقة.</p>
@@ -418,9 +769,7 @@
         </form>
       }
 
-      <!-- ======================================== -->
-      <!-- MODAL 4: Apply Schedule to Next Week -->
-      <!-- ======================================== -->
+      <!-- Apply Schedule to Next Week -->
       @else if (activeDialog === 'apply-schedule') {
         <header class="dialog-header apply-header">
           <div class="apply-heading">
@@ -439,13 +788,13 @@
           <div class="apply-info-card">
             <span class="material-symbols-outlined info-large-icon" aria-hidden="true">calendar_today</span>
             <div class="apply-info-text">
-              <p>سيتم نسخ جميع فترات العمل الحالية وتطبيقها على الأسبوع القادم من تاريخ:</p>
+              <p>ستُطبق تعديلات الجدول ابتداءً من الأسبوع القادم، بينما يظل جدولك الحالي دون تغيير حتى ذلك الموعد:</p>
               <strong class="target-week-badge">{{ nextWeekRange() }}</strong>
             </div>
           </div>
 
           <p class="apply-warning-text">
-            ملاحظة: لن يؤثر هذا الإجراء على المواعيد المحجوزة مسبقاً، بل سيتيح فترات الحجز الجديدة وفق هذا النمط.
+            لن تُحذف المواعيد المحجوزة أو تتغير. يمكنك إلغاء هذه العملية والاحتفاظ بالجدول الحالي.
           </p>
 
           <footer class="dialog-footer apply-footer">
@@ -458,15 +807,13 @@
         </div>
       }
 
-      <!-- ======================================== -->
-      <!-- MODAL 5: Appointment Create / Edit -->
-      <!-- ======================================== -->
+      <!-- Appointment / Available Slot Create & Edit -->
       @else if (activeDialog === 'appointment') {
         <header class="dialog-header appointment-header">
           <div class="appointment-heading">
             <span class="dialog-title-icon material-symbols-outlined" aria-hidden="true">calendar_today</span>
             <div>
-              <h2>{{ editingAppointmentId() === null ? 'إضافة موعد جديد' : 'تعديل بيانات الموعد' }}</h2>
+              <h2>{{ editingAppointmentId() === null ? 'إضافة فترة أو موعد' : 'تعديل بيانات الموعد' }}</h2>
               <p>تسجيل موعد مريض أو تحديد فترة متاحة للحجز</p>
             </div>
           </div>
@@ -476,20 +823,18 @@
         </header>
 
         <form class="dialog-content appointment-content" (submit)="saveAppointment($event)">
-          <!-- Patient Name -->
           <div class="form-field">
-            <label class="field-label">اسم المريض أو وصف الموعد <i>*</i></label>
+            <label class="field-label">اسم المريض أو وصف الفترة <i>*</i></label>
             <input
               type="text"
               class="text-input"
               [value]="appointmentPatientName()"
               (input)="appointmentPatientName.set($any($event.target).value)"
-              placeholder="مثال: أحمد محمد أو فترة استشارة"
+              placeholder="مثال: أحمد محمود أو فترة متاحة للحجز"
               required
             />
           </div>
 
-          <!-- Patient Phone -->
           <div class="form-field">
             <label class="field-label">رقم الهاتف</label>
             <input
@@ -501,14 +846,13 @@
             />
           </div>
 
-          <!-- Day & Time Row -->
           <div class="time-fields">
             <div class="form-field">
               <label class="field-label">اليوم <i>*</i></label>
               <select
                 class="select-input"
                 [value]="appointmentDayKey()"
-                (change)="appointmentDayKey.set($any($event.target).value)"
+                (change)="onAppointmentDayChange($event)"
               >
                 @for (opt of dayOptions; track opt.key) {
                   <option [value]="opt.key">{{ opt.label }}</option>
@@ -529,7 +873,6 @@
             </div>
           </div>
 
-          <!-- Start and End Time -->
           <div class="time-fields">
             <label class="form-field">
               <span class="field-label">وقت البدء <i>*</i></span>
@@ -558,57 +901,22 @@
             </label>
           </div>
 
-          <!-- Status Selector -->
-          <div class="form-field">
-            <label class="field-label">حالة الموعد <i>*</i></label>
-            <div class="status-radio-group">
-              <label class="status-radio-label" [class.selected]="appointmentStatus() === 'booked'">
-                <input
-                  type="radio"
-                  name="aptStatus"
-                  value="booked"
-                  [checked]="appointmentStatus() === 'booked'"
-                  (change)="appointmentStatus.set('booked')"
-                />
-                محجوز
-              </label>
-
-              <label class="status-radio-label" [class.selected]="appointmentStatus() === 'available'">
-                <input
-                  type="radio"
-                  name="aptStatus"
-                  value="available"
-                  [checked]="appointmentStatus() === 'available'"
-                  (change)="appointmentStatus.set('available')"
-                />
-                متاح للحجز
-              </label>
-
-              <label class="status-radio-label" [class.selected]="appointmentStatus() === 'completed'">
-                <input
-                  type="radio"
-                  name="aptStatus"
-                  value="completed"
-                  [checked]="appointmentStatus() === 'completed'"
-                  (change)="appointmentStatus.set('completed')"
-                />
-                مكتمل
-              </label>
-
-              <label class="status-radio-label" [class.selected]="appointmentStatus() === 'cancelled'">
-                <input
-                  type="radio"
-                  name="aptStatus"
-                  value="cancelled"
-                  [checked]="appointmentStatus() === 'cancelled'"
-                  (change)="appointmentStatus.set('cancelled')"
-                />
-                ملغي
-              </label>
+          @if (editingAppointmentId() === null) {
+            <div class="form-field">
+              <label class="field-label">نوع الإدخال <i>*</i></label>
+              <div class="status-radio-group">
+                <label class="status-radio-label" [class.selected]="appointmentStatus() === 'available'">
+                  <input type="radio" name="aptStatus" value="available" [checked]="appointmentStatus() === 'available'" (change)="appointmentStatus.set('available')" />
+                  فترة متاحة
+                </label>
+                <label class="status-radio-label" [class.selected]="appointmentStatus() === 'booked'">
+                  <input type="radio" name="aptStatus" value="booked" [checked]="appointmentStatus() === 'booked'" (change)="appointmentStatus.set('booked')" />
+                  جلسة محجوزة
+                </label>
+              </div>
             </div>
-          </div>
+          }
 
-          <!-- Notes -->
           <div class="form-field">
             <label class="field-label">ملاحظات الجلسة</label>
             <textarea
@@ -627,11 +935,7 @@
           <footer class="dialog-footer appointment-footer">
             <div class="footer-left">
               @if (editingAppointmentId() !== null) {
-                <button
-                  type="button"
-                  class="danger-button"
-                  (click)="deleteAppointment(editingAppointmentId()!)"
-                >
+                <button type="button" class="danger-button" (click)="requestDeleteAppointment()">
                   <span class="material-symbols-outlined" aria-hidden="true">delete</span>
                   حذف الموعد
                 </button>
@@ -641,7 +945,7 @@
               <button type="button" class="secondary-button" (click)="closeDialog()">إلغاء</button>
               <button type="submit" class="primary-button">
                 <span class="material-symbols-outlined" aria-hidden="true">save</span>
-                {{ editingAppointmentId() === null ? 'حفظ الموعد' : 'تحديث الموعد' }}
+                {{ editingAppointmentId() === null ? 'حفظ' : 'تحديث الموعد' }}
               </button>
             </div>
           </footer>

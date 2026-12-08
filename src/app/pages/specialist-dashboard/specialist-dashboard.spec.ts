@@ -9,6 +9,15 @@ describe('SpecialistDashboardComponent', () => {
   let router: Router;
 
   beforeEach(async () => {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem('adhd_specialist_work_days');
+      localStorage.removeItem('adhd_specialist_active_work_days');
+      localStorage.removeItem('adhd_specialist_scheduled_work_days');
+      localStorage.removeItem('adhd_specialist_schedule_effective_date');
+      localStorage.removeItem('adhd_specialist_appointments');
+      localStorage.removeItem('adhd_specialist_profile');
+    }
+
     await TestBed.configureTestingModule({
       imports: [SpecialistDashboardComponent],
       providers: [provideRouter([])]
@@ -30,16 +39,16 @@ describe('SpecialistDashboardComponent', () => {
     expect(root.getAttribute('dir')).toBe('rtl');
     expect(fixture.nativeElement.textContent).toContain('التقويم والمواعيد');
     expect(fixture.nativeElement.textContent).toContain('إدارة فترات العمل');
-    expect(fixture.nativeElement.textContent).toContain('إضافة موعد');
+    expect(fixture.nativeElement.textContent).toContain('إضافة فترة متاحة');
   });
 
-  it('should calculate the 7 week days starting from Sunday', () => {
+  it('should calculate the 7 week days starting from Saturday', () => {
     const days = component.calendarDays();
     expect(days.length).toBe(7);
-    expect(days[0].key).toBe('sunday');
-    expect(days[0].label).toBe('الأحد');
-    expect(days[6].key).toBe('saturday');
-    expect(days[6].label).toBe('السبت');
+    expect(days[0].key).toBe('saturday');
+    expect(days[0].label).toBe('السبت');
+    expect(days[6].key).toBe('friday');
+    expect(days[6].label).toBe('الجمعة');
   });
 
   it('should support weekly navigation (next, previous, and today)', () => {
@@ -60,9 +69,26 @@ describe('SpecialistDashboardComponent', () => {
     expect(component.visibleCalendarDays().length).toBe(7);
 
     component.viewMode.set('daily');
-    component.selectedCalendarDay.set('sunday');
+    component.selectedCalendarDay.set('wednesday');
     expect(component.visibleCalendarDays().length).toBe(1);
-    expect(component.visibleCalendarDays()[0].key).toBe('sunday');
+    expect(component.visibleCalendarDays()[0].key).toBe('wednesday');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.daily-agenda')).toBeTruthy();
+    expect(fixture.nativeElement.querySelectorAll('.daily-appointment-row').length).toBe(3);
+    expect(fixture.nativeElement.textContent).toContain(component.selectedDateLabel());
+  });
+
+  it('should navigate by one day in daily mode across week boundaries', () => {
+    component.viewMode.set('daily');
+    component.selectedCalendarDay.set('saturday');
+
+    component.navigateCalendar(-1);
+    expect(component.weekOffset()).toBe(-1);
+    expect(component.selectedCalendarDay()).toBe('friday');
+
+    component.navigateCalendar(1);
+    expect(component.weekOffset()).toBe(0);
+    expect(component.selectedCalendarDay()).toBe('saturday');
   });
 
   it('should validate and add a new working period without overlaps', () => {
@@ -123,14 +149,89 @@ describe('SpecialistDashboardComponent', () => {
     expect(friday?.periods.some((p) => p.id === 999)).toBe(false);
   });
 
-  it('should prevent deleting a working period that has booked appointments', () => {
-    // Sunday has 09:00 - 13:00 which contains booked appointments
+  it('should prevent deleting a working period directly when it has booked appointments and prompt deferral via UI', () => {
     const sunday = component.workDays().find((d) => d.key === 'sunday');
     const bookedPeriod = sunday?.periods[0];
     expect(bookedPeriod).toBeDefined();
 
     component.deletePeriod('sunday', bookedPeriod!);
     expect(component.formError()).toContain('لا يمكن حذف فترة عمل مرتبطة بمواعيد محجوزة');
+
+    component.requestDeletePeriod('sunday', bookedPeriod!);
+    expect(component.dialogView()).toBe('booked-period-alert');
+    expect(component.bookedPeriodAction()?.mode).toBe('delete');
+
+    component.proceedBookedPeriodAction();
+    expect(component.dialogView()).toBe('manage');
+    expect(component.scheduleEffectiveDate()).not.toBe('');
+    expect(component.activeWorkDays().find((d) => d.key === 'sunday')?.periods.some((p) => p.id === bookedPeriod!.id)).toBe(true);
+    expect(component.workDays().find((d) => d.key === 'sunday')?.periods.some((p) => p.id === bookedPeriod!.id)).toBe(false);
+  });
+
+  it('should switch to the Sessions view and filter completed session reports', () => {
+    component.setSection('sessions');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('متابعة الجلسات، إتمام التقارير السريرية');
+    expect(component.sessionsTab()).toBe('completed');
+    expect(component.filteredSessions().length).toBe(3);
+
+    component.reportFilter.set('incomplete');
+    expect(component.filteredSessions().length).toBe(2);
+
+    component.reportFilter.set('completed');
+    expect(component.filteredSessions().length).toBe(1);
+  });
+
+  it('should render Figma booked session details actions including start, case file, and cancel', () => {
+    const booked = component.appointments().find((apt) => apt.status === 'booked')!;
+    component.openSessionDetails(booked);
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent;
+    expect(text).toContain('بدء الجلسة');
+    expect(text).toContain('عرض ملف الحالة');
+    expect(text).toContain('إلغاء الجلسة');
+    expect(fixture.nativeElement.querySelector('[role="dialog"]')!.getAttribute('aria-labelledby'))
+      .toBe('session-details-title');
+  });
+
+  it('should allow a booked session to start and finish, then require a report', () => {
+    const appointment = component.appointments().find((apt) => apt.status === 'booked')!;
+    component.openSessionDetails(appointment);
+    fixture.detectChanges();
+
+    const startButton = fixture.nativeElement.querySelector('.session-start-button') as HTMLButtonElement;
+    expect(startButton.disabled).toBe(false);
+    startButton.click();
+    fixture.detectChanges();
+
+    expect(component.appointments().find((apt) => apt.id === appointment.id)?.status).toBe('in_progress');
+    component.sessionsTab.set('upcoming');
+    expect(component.filteredSessions().some((apt) => apt.id === appointment.id)).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('إنهاء الجلسة');
+
+    const finishButton = Array.from(
+      fixture.nativeElement.querySelectorAll('.session-primary-button')
+    ).find((button) => button.textContent?.includes('إنهاء الجلسة')) as HTMLButtonElement;
+    finishButton.click();
+    fixture.detectChanges();
+
+    const finished = component.appointments().find((apt) => apt.id === appointment.id);
+    expect(finished?.status).toBe('completed');
+    expect(finished?.reportStatus).toBe('pending');
+    component.sessionsTab.set('completed');
+    expect(component.filteredSessions().some((apt) => apt.id === appointment.id)).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('كتابة التقرير');
+  });
+
+  it('should reject starting a session that is already completed', () => {
+    const appointment = component.appointments().find((apt) => apt.status === 'completed')!;
+
+    component.startSession(appointment.id);
+
+    expect(component.appointments().find((apt) => apt.id === appointment.id)?.status).toBe('completed');
+    expect(component.sessionActionNotice()).toContain('حسب حالتها الحالية');
   });
 
   it('should create a valid appointment within working hours', () => {
@@ -158,6 +259,9 @@ describe('SpecialistDashboardComponent', () => {
 
     // Or Thursday which has 17:00 - 21:00, pick 08:00 - 09:00
     component.appointmentDayKey.set('thursday');
+    component.appointmentDateStr.set(
+      component.calendarDays().find((day) => day.key === 'thursday')!.fullDateStr
+    );
     component.appointmentStartTime.set('08:00');
     component.appointmentEndTime.set('09:00');
 
@@ -168,11 +272,12 @@ describe('SpecialistDashboardComponent', () => {
   });
 
   it('should reject appointment overlapping with an existing appointment', () => {
-    // Sunday already has 09:00 - 10:00 booked for 'أحمد محمد'
+    // Sunday already has 10:00 - 11:00 booked for 'أحمد محمود'
     component.openAddAppointment('sunday');
     component.appointmentPatientName.set('مريض جديد');
-    component.appointmentStartTime.set('09:30');
-    component.appointmentEndTime.set('10:30');
+    component.appointmentStartTime.set('10:30');
+    component.appointmentEndTime.set('11:30');
+    component.appointmentDateStr.set(component.appointments()[0].dateStr);
 
     const fakeEvent = { preventDefault: () => {} } as unknown as Event;
     component.saveAppointment(fakeEvent);
@@ -192,6 +297,61 @@ describe('SpecialistDashboardComponent', () => {
     expect(component.appointments().length).toBe(initialCount - 1);
   });
 
+  it('should require confirmation before cancelling a session', () => {
+    const appointment = component.appointments()[0];
+
+    component.openSessionDetails(appointment);
+    component.openCancellationConfirmation();
+
+    expect(component.dialogView()).toBe('cancel-confirmation');
+    expect(component.appointments().find((item) => item.id === appointment.id)?.status).toBe('booked');
+
+    component.cancelAppointment(appointment.id);
+    expect(component.appointments().find((item) => item.id === appointment.id)?.status).toBe('cancelled');
+  });
+
+  it('should confirm only a pending session', () => {
+    const appointment = component.appointments()[0];
+
+    component.confirmAppointment(appointment.id);
+    expect(component.appointments().find((item) => item.id === appointment.id)?.status).toBe('confirmed');
+
+    component.confirmAppointment(appointment.id);
+    expect(component.sessionActionNotice()).toContain('لا يمكن تأكيد هذه الجلسة');
+  });
+
+  it('should prevent cancelling completed sessions', () => {
+    const completed = component.appointments().find((appointment) => appointment.status === 'completed')!;
+
+    component.cancelAppointment(completed.id);
+
+    expect(component.appointments().find((appointment) => appointment.id === completed.id)?.status).toBe('completed');
+    expect(component.updateNotice()).toContain('لا يمكن إلغاء جلسة مكتملة');
+  });
+
+  it('should complete and display a report once for a completed session', () => {
+    const completed = component.appointments().find((appointment) => appointment.status === 'completed' && appointment.reportStatus !== 'completed')!;
+    component.openSessionDetails(completed);
+    component.openReportEditor();
+    component.reportDraft.set('ملخص الجلسة وخطة المتابعة.');
+
+    component.saveReport({ preventDefault: () => {} } as unknown as Event);
+
+    const updated = component.appointments().find((appointment) => appointment.id === completed.id);
+    expect(updated?.reportStatus).toBe('completed');
+    expect(updated?.reportText).toBe('ملخص الجلسة وخطة المتابعة.');
+    expect(component.dialogView()).toBe('report-view');
+    const storedAppointments = typeof localStorage === 'undefined'
+      ? '[]'
+      : localStorage.getItem('adhd_specialist_appointments') ?? '[]';
+    const persistedAppointments = JSON.parse(storedAppointments) as Array<{ reportText?: string }>;
+    expect(persistedAppointments.find((appointment) => appointment.reportText)).toBeUndefined();
+
+    component.dialogView.set('session-details');
+    component.openReportEditor();
+    expect(component.dialogView()).toBe('session-details');
+  });
+
   it('should redirect incomplete profiles to the missing registration step', () => {
     const navigateSpy = vi.spyOn(router, 'navigate');
 
@@ -202,12 +362,43 @@ describe('SpecialistDashboardComponent', () => {
     });
   });
 
-  it('should copy schedule to next week via apply dialog', () => {
+  it('should retain the active schedule until confirmed changes take effect next week', () => {
+    const period: WorkPeriod = {
+      id: 1000,
+      startTime: '08:00',
+      endTime: '10:00',
+      status: 'available',
+      bookedCount: 0
+    };
+    component.workDays.update((days) =>
+      days.map((day) => day.key === 'friday' ? { ...day, periods: [period] } : day)
+    );
+    expect(component.scheduleHasChanges()).toBe(true);
+    expect(component.calendarDays().find((day) => day.key === 'friday')?.workPeriods).toHaveLength(0);
+
     component.openApplyScheduleDialog();
     expect(component.dialogView()).toBe('apply-schedule');
 
     component.confirmApplySchedule();
     expect(component.dialogView()).toBeNull();
-    expect(component.updateNotice()).toContain('تم تطبيق جدول فترات العمل على الأسبوع القادم');
+    expect(component.updateNotice()).toContain('سيبدأ تطبيق التعديلات من الأسبوع القادم');
+    expect(component.activeWorkDays().find((day) => day.key === 'friday')?.periods).toHaveLength(0);
+
+    component.changeWeek(1);
+    expect(component.calendarDays().find((day) => day.key === 'friday')?.workPeriods[0].startTime).toBe('08:00');
+
+    component.workDays.update((days) =>
+      days.map((day) =>
+        day.key === 'friday'
+          ? { ...day, periods: day.periods.map((item) => ({ ...item, startTime: '08:30' })) }
+          : day
+      )
+    );
+    expect(component.scheduleHasChanges()).toBe(true);
+    expect(component.calendarDays().find((day) => day.key === 'friday')?.workPeriods[0].startTime).toBe('08:00');
+
+    component.openApplyScheduleDialog();
+    component.confirmApplySchedule();
+    expect(component.calendarDays().find((day) => day.key === 'friday')?.workPeriods[0].startTime).toBe('08:30');
   });
 });
