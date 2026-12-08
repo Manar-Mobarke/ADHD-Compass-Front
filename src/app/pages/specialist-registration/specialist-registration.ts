@@ -19,7 +19,6 @@ import { RouterLink } from '@angular/router';
 })
 export class SpecialistRegistrationComponent {
   currentStep = 1;
-  selectedPhotoName = '';
   totalSteps = 10;
   submitted = false;
   showPassword = false;
@@ -53,10 +52,8 @@ export class SpecialistRegistrationComponent {
       fullName: ['', [Validators.required, Validators.minLength(3)]],
       email: ['', [Validators.required, Validators.email]],
       phone: ['', [Validators.required, Validators.pattern(/^01[0125][0-9]{8}$/)]],
-      country: ['مصر', Validators.required],
-      city: ['', Validators.required],
-      professionalTitle: ['', Validators.required],
-      profilePhoto: this.fb.control<File | null>(null)
+      birthDate: ['', Validators.required],
+      gender: ['', Validators.required]
     });
 
     this.accountForm = this.fb.group(
@@ -337,23 +334,6 @@ export class SpecialistRegistrationComponent {
     };
 
     return labels[day] ?? day;
-  }
-
-  onPhotoSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-
-    if (!file) {
-      return;
-    }
-
-    if (!file.type.startsWith('image/')) {
-      input.value = '';
-      return;
-    }
-
-    this.selectedPhotoName = file.name;
-    this.personalForm.patchValue({ profilePhoto: file });
   }
 
   onSubmit(): void {

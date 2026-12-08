@@ -45,6 +45,24 @@
   padding: 32px 36px 28px;
 }
 
+.registration-card.personal-info-card {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.personal-info-panel {
+  padding: 30px 40px 24px;
+  border: 1px solid rgba(138, 150, 162, 0.28);
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 18px 50px rgba(20, 42, 85, 0.08);
+}
+
 .progress-section {
   margin-bottom: 22px;
 }
@@ -90,9 +108,9 @@
 
 .progress-track {
   height: 7px;
+  overflow: hidden;
   border-radius: 999px;
   background: rgba(123, 141, 162, 0.2);
-  overflow: hidden;
 }
 
 .progress-fill {
@@ -134,27 +152,220 @@
   justify-content: center;
   width: 22px;
   height: 22px;
-  border-radius: 50%;
   border: 1px solid rgba(112, 121, 122, 0.35);
+  border-radius: 50%;
   background: #ffffff;
   font-size: 0.7rem;
   font-weight: 800;
 }
 
 .step-item.active .step-circle {
-  background: #275e67;
   border-color: #275e67;
+  background: #275e67;
   color: #ffffff;
 }
 
 .step-item.completed .step-circle {
-  background: #e6f4ea;
   border-color: #137333;
+  background: #e6f4ea;
   color: #137333;
 }
 
 .step-name {
   line-height: 1.4;
+}
+
+.personal-info-card .progress-section {
+  max-width: 860px;
+  margin: 0 auto 30px;
+}
+
+.personal-info-card .progress-heading {
+  align-items: center;
+}
+
+.personal-info-card .progress-copy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.personal-info-card .progress-percent {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.personal-info-card .progress-heading h1 {
+  font-size: clamp(0.9rem, 1.5vw, 1.1rem);
+}
+
+.personal-info-card .step-number {
+  width: 30px;
+  height: 30px;
+  background: #427780;
+  color: #ffffff;
+}
+
+.personal-info-card .steps-grid {
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.personal-info-card .step-item {
+  display: grid;
+  grid-template-rows: 4px auto;
+  align-content: start;
+  gap: 6px;
+  font-size: 0.58rem;
+}
+
+.personal-info-card .step-item::before {
+  height: 4px;
+  border-radius: 999px;
+  background: #e6eefb;
+  content: '';
+}
+
+.personal-info-card .step-item.active::before,
+.personal-info-card .step-item.completed::before {
+  background: #427780;
+}
+
+.personal-info-panel .form-heading {
+  margin: 0 0 24px;
+  text-align: right;
+}
+
+.personal-info-panel .form-heading h2 {
+  margin-bottom: 6px;
+  font-size: 1.5rem;
+}
+
+.personal-info-panel .form-heading p {
+  font-size: 0.88rem;
+}
+
+.personal-info-form {
+  max-width: none;
+}
+
+.personal-info-form .form-field {
+  margin-bottom: 18px;
+}
+
+.personal-info-form .form-field label {
+  margin-bottom: 7px;
+  font-size: 0.82rem;
+}
+
+.personal-info-form .form-field input {
+  min-height: 44px;
+  padding: 0 12px;
+  border-color: #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+  font-size: 0.84rem;
+}
+
+.personal-info-form .phone-control {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.personal-info-form .phone-control input {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: right;
+}
+
+.phone-prefix {
+  display: inline-flex;
+  min-height: 26px;
+  align-items: center;
+  padding: 0 12px;
+  border-inline-start: 1px solid #e2e8f0;
+  color: #142a55;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.personal-bottom-row {
+  align-items: start;
+  gap: 14px;
+}
+
+.personal-gender-field {
+  margin: 0 0 18px;
+}
+
+.personal-gender-field legend {
+  margin-bottom: 7px;
+  font-size: 0.82rem;
+}
+
+.gender-control {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.gender-option {
+  position: relative;
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid #dfe5ec;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #39465b;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gender-option.selected {
+  border-color: #427780;
+  background: #eaf8fb;
+  color: #275e67;
+}
+
+.gender-option:focus-within {
+  outline: 3px solid rgba(66, 119, 128, 0.2);
+  outline-offset: 2px;
+}
+
+.personal-info-actions {
+  margin-top: 6px;
+  padding-top: 20px;
+  border-top: 1px solid #edf0f4;
+}
+
+.personal-info-actions .primary-button,
+.personal-info-actions .secondary-button {
+  min-width: 112px;
+  min-height: 44px;
+  gap: 6px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 0.82rem;
+}
+
+.personal-info-actions .secondary-button {
+  border: 1px solid #142a55;
+  background: #ffffff;
+  color: #142a55;
 }
 
 .form-heading {
@@ -1220,5 +1431,51 @@
     flex-direction: row;
     justify-content: flex-start;
     text-align: right;
+  }
+}
+
+@media (max-width: 768px) {
+  .personal-info-form .field-row.personal-bottom-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .personal-info-actions {
+    flex-direction: row;
+  }
+
+  .personal-info-actions .primary-button,
+  .personal-info-actions .secondary-button {
+    width: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .registration-card.personal-info-card {
+    padding: 0;
+  }
+
+  .personal-info-card .progress-section {
+    margin-bottom: 20px;
+  }
+
+  .personal-info-card .steps-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .personal-info-form .field-row.personal-bottom-row {
+    grid-template-columns: 1fr;
+  }
+
+  .personal-info-actions {
+    flex-direction: column-reverse;
+  }
+
+  .personal-info-actions .primary-button,
+  .personal-info-actions .secondary-button {
+    width: 100%;
+  }
+
+  .personal-info-panel {
+    padding: 22px 18px 18px;
   }
 }

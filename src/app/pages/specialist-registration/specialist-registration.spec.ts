@@ -28,6 +28,21 @@ describe('SpecialistRegistrationComponent', () => {
     expect(fixture.nativeElement.querySelector('.topbar')).toBeNull();
   });
 
+  it('should render the screenshot personal-info fields and Egyptian dialing code', () => {
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.personal-info-panel')).toBeTruthy();
+    expect(root.querySelector('#fullName')).toBeTruthy();
+    expect(root.querySelector('#email')).toBeTruthy();
+    expect(root.querySelector('#phone')).toBeTruthy();
+    expect(root.querySelector('#birthDate')).toBeTruthy();
+    expect(root.querySelectorAll('input[name="gender"]').length).toBe(2);
+    expect(root.querySelector('.phone-prefix')?.textContent?.trim()).toBe('+20');
+    expect(root.querySelector('#country')).toBeNull();
+    expect(root.querySelector('#profilePhoto')).toBeNull();
+  });
+
   it('should require valid personal details before continuing', () => {
     expect(component.personalForm.invalid).toBe(true);
 
@@ -35,13 +50,22 @@ describe('SpecialistRegistrationComponent', () => {
       fullName: 'Manar Mobarke',
       email: 'manar@example.com',
       phone: '01012345678',
-      country: 'مصر',
-      city: 'القاهرة',
-      professionalTitle: 'أخصائي نفسي',
-      profilePhoto: null,
+      birthDate: '1990-06-15',
+      gender: 'female',
     });
 
     expect(component.personalForm.valid).toBe(true);
+  });
+
+  it('should require a birth date and gender before continuing', () => {
+    component.personalForm.patchValue({
+      fullName: 'Manar Mobarke',
+      email: 'manar@example.com',
+      phone: '01012345678'
+    });
+
+    expect(component.personalForm.controls['birthDate'].invalid).toBe(true);
+    expect(component.personalForm.controls['gender'].invalid).toBe(true);
   });
 
   it('should toggle visibility independently for both account password fields', () => {
@@ -233,9 +257,8 @@ describe('SpecialistRegistrationComponent', () => {
       fullName: 'سارة خالد',
       email: 'sara@example.com',
       phone: '01012345678',
-      country: 'مصر',
-      city: 'القاهرة',
-      professionalTitle: 'أخصائي نفسي'
+      birthDate: '1990-06-15',
+      gender: 'female'
     });
     component.accountForm.setValue({ password: 'password123', confirmPassword: 'password123' });
     component.educationForm.setValue({

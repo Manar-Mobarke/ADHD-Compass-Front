@@ -1,111 +1,130 @@
 <div dir="rtl" lang="ar" class="registration-page">
   <main class="registration-container">
-    <a routerLink="/register" class="back-to-registration-types">
-      <span aria-hidden="true">←</span>
-      تغيير نوع الحساب
-    </a>
-    <section class="registration-card">
+    @if (currentStep !== 1) {
+      <a routerLink="/register" class="back-to-registration-types">
+        <span aria-hidden="true">←</span>
+        تغيير نوع الحساب
+      </a>
+    }
+    <section class="registration-card" [class.personal-info-card]="currentStep === 1">
       <div class="progress-section">
-        <div class="progress-heading">
-          <div class="progress-copy">
+        @if (currentStep === 1) {
+          <div class="progress-heading">
+            <div class="progress-copy">
+              <span class="step-number">{{ currentStep }}</span>
+              <h1>الخطوة {{ currentStep }} من {{ steps.length }}: {{ steps[currentStep - 1] }}</h1>
+            </div>
             <span class="progress-percent">{{ progressPercent }}% مكتمل</span>
-            <h1>الخطوة {{ currentStep }} من {{ steps.length }}: {{ steps[currentStep - 1] }}</h1>
           </div>
-          <span class="step-number">{{ currentStep }}</span>
-        </div>
-
-        <div class="progress-track" aria-hidden="true">
-          <div class="progress-fill" [style.width.%]="progressPercent"></div>
-        </div>
-
-        <div class="steps-grid">
-          @for (step of steps; track step; let i = $index) {
-          <div class="step-item" [class.active]="i + 1 === currentStep" [class.completed]="i + 1 < currentStep">
-            <span class="step-circle">
-              @if (i + 1 < currentStep) { ✓ } @else { {{ i + 1 }} } </span>
+          <div class="steps-grid">
+            @for (step of steps; track step; let i = $index) {
+              <div class="step-item" [class.active]="i + 1 === currentStep" [class.completed]="i + 1 < currentStep">
                 <span class="step-name">{{ step }}</span>
-          </div>
+              </div>
           }
-        </div>
+          </div>
+        } @else {
+          <div class="progress-heading">
+            <div class="progress-copy">
+              <span class="progress-percent">{{ progressPercent }}% مكتمل</span>
+              <h1>الخطوة {{ currentStep }} من {{ steps.length }}: {{ steps[currentStep - 1] }}</h1>
+            </div>
+            <span class="step-number">{{ currentStep }}</span>
+          </div>
+
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill" [style.width.%]="progressPercent"></div>
+          </div>
+
+          <div class="steps-grid">
+            @for (step of steps; track step; let i = $index) {
+              <div class="step-item" [class.active]="i + 1 === currentStep" [class.completed]="i + 1 < currentStep">
+                <span class="step-circle">
+                  @if (i + 1 < currentStep) { ✓ } @else { {{ i + 1 }} }
+                </span>
+                <span class="step-name">{{ step }}</span>
+              </div>
+            }
+          </div>
+        }
       </div>
 
       @if (currentStep === 1) {
-      <div class="form-heading">
-        <h2>معلوماتك الشخصية</h2>
-        <p>أدخل بياناتك الأساسية للبدء في إنشاء ملفك كمتخصص.</p>
-      </div>
-
-      <form [formGroup]="personalForm" (ngSubmit)="onSubmit()" novalidate class="wizard-form">
-        <div class="field-row two-up">
-          <div class="form-field">
-            <label for="fullName">الاسم بالكامل <span>*</span></label>
-            <input id="fullName" type="text" formControlName="fullName" placeholder="اكتب اسمك كاملاً" />
-            @if (personalControls['fullName'].touched && personalControls['fullName'].invalid) {
-            <small class="error-message">يرجى إدخال اسم كامل صحيح.</small>
-            }
+        <div class="personal-info-panel">
+          <div class="form-heading">
+            <h2>معلوماتك الشخصية</h2>
+            <p>أدخل بياناتك الأساسية للبدء في إنشاء ملفك كمتخصص.</p>
           </div>
 
-          <div class="form-field">
-            <label for="professionalTitle">المسمى المهني <span>*</span></label>
-            <input id="professionalTitle" type="text" formControlName="professionalTitle"
-              placeholder="مثال: أخصائي نفسي" />
-            @if (personalControls['professionalTitle'].touched && personalControls['professionalTitle'].invalid) {
-            <small class="error-message">يجب إدخال المسمى المهني.</small>
-            }
-          </div>
+          <form [formGroup]="personalForm" (ngSubmit)="onSubmit()" novalidate class="wizard-form personal-info-form">
+            <div class="form-field">
+              <label for="fullName">الاسم بالكامل <span>*</span></label>
+              <input id="fullName" type="text" formControlName="fullName" placeholder="اكتب اسمك كاملاً" />
+              @if (personalControls['fullName'].touched && personalControls['fullName'].invalid) {
+                <small class="error-message">يرجى إدخال اسم كامل صحيح.</small>
+              }
+            </div>
+
+            <div class="form-field">
+              <label for="email">البريد الإلكتروني <span>*</span></label>
+              <input id="email" type="email" formControlName="email" placeholder="name@example.com" dir="ltr" />
+              @if (personalControls['email'].touched && personalControls['email'].invalid) {
+                <small class="error-message">يرجى إدخال بريد إلكتروني صحيح.</small>
+              }
+            </div>
+
+            <div class="form-field">
+              <label for="phone">رقم الهاتف <span>*</span></label>
+              <div class="phone-control">
+                <span class="phone-prefix" dir="ltr">+20</span>
+                <input id="phone" type="tel" formControlName="phone" placeholder="01012345678" dir="ltr" />
+              </div>
+              @if (personalControls['phone'].touched && personalControls['phone'].invalid) {
+                <small class="error-message">يرجى إدخال رقم هاتف صحيح بالتنسيق المصري.</small>
+              }
+            </div>
+
+            <div class="field-row two-up personal-bottom-row">
+              <div class="form-field">
+                <label for="birthDate">تاريخ الميلاد <span>*</span></label>
+                <input id="birthDate" type="date" formControlName="birthDate" dir="ltr" />
+                @if (personalControls['birthDate'].touched && personalControls['birthDate'].invalid) {
+                  <small class="error-message">يرجى إدخال تاريخ الميلاد.</small>
+                }
+              </div>
+
+              <fieldset class="choice-field personal-gender-field">
+                <legend>النوع <span>*</span></legend>
+                <div class="gender-control">
+                  <label class="gender-option" [class.selected]="personalControls['gender'].value === 'female'">
+                    <input class="choice-input" type="radio" formControlName="gender" value="female" />
+                    <span>أنثى</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">female</span>
+                  </label>
+                  <label class="gender-option" [class.selected]="personalControls['gender'].value === 'male'">
+                    <input class="choice-input" type="radio" formControlName="gender" value="male" />
+                    <span>ذكر</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">male</span>
+                  </label>
+                </div>
+                @if (personalControls['gender'].touched && personalControls['gender'].invalid) {
+                  <small class="error-message">يرجى اختيار النوع.</small>
+                }
+              </fieldset>
+            </div>
+
+            <div class="form-actions auth-actions step-wizard-actions personal-info-actions">
+              <button type="button" class="secondary-button" routerLink="/register">
+                <span class="arrow">→</span>
+                <span>السابق</span>
+              </button>
+              <button type="submit" class="primary-button">
+                <span>التالي</span>
+                <span class="arrow-left">←</span>
+              </button>
+            </div>
+          </form>
         </div>
-
-        <div class="field-row two-up">
-          <div class="form-field">
-            <label for="email">البريد الإلكتروني <span>*</span></label>
-            <input id="email" type="email" formControlName="email" placeholder="name@example.com" />
-            @if (personalControls['email'].touched && personalControls['email'].invalid) {
-            <small class="error-message">يرجى إدخال بريد إلكتروني صحيح.</small>
-            }
-          </div>
-
-          <div class="form-field">
-            <label for="phone">رقم الهاتف <span>*</span></label>
-            <input id="phone" type="tel" formControlName="phone" placeholder="01012345678" />
-            @if (personalControls['phone'].touched && personalControls['phone'].invalid) {
-            <small class="error-message">يرجى إدخال رقم هاتف صحيح بالتنسيق المصري.</small>
-            }
-          </div>
-        </div>
-
-        <div class="field-row two-up">
-          <div class="form-field">
-            <label for="country">الدولة <span>*</span></label>
-            <input id="country" type="text" formControlName="country" />
-          </div>
-
-          <div class="form-field">
-            <label for="city">المدينة <span>*</span></label>
-            <input id="city" type="text" formControlName="city" placeholder="المدينة" />
-            @if (personalControls['city'].touched && personalControls['city'].invalid) {
-            <small class="error-message">المدينة مطلوبة.</small>
-            }
-          </div>
-        </div>
-
-        <div class="form-field photo-field">
-          <label>صورة الملف الشخصي</label>
-          <div class="upload-box">
-            <input id="profilePhoto" type="file" accept="image/*" (change)="onPhotoSelected($event)" />
-            <label class="upload-button" for="profilePhoto">
-              <span class="material-symbols-outlined">upload_file</span>
-              <span>{{ selectedPhotoName || 'اختر صورة' }}</span>
-            </label>
-          </div>
-        </div>
-
-        <div class="form-actions">
-          <button type="submit" class="primary-button">
-            <span>التالي</span>
-            <span class="arrow-left">←</span>
-          </button>
-        </div>
-      </form>
       } @else if (currentStep === 2) {
       <div class="form-heading auth-heading">
         <h2>أمن حسابك</h2>
@@ -681,8 +700,8 @@
               <dd>{{ personalControls['fullName'].value || '—' }}</dd>
             </div>
             <div>
-              <dt>المسمى المهني</dt>
-              <dd>{{ personalControls['professionalTitle'].value || '—' }}</dd>
+              <dt>تاريخ الميلاد</dt>
+              <dd>{{ personalControls['birthDate'].value || '—' }}</dd>
             </div>
             <div>
               <dt>البريد الإلكتروني</dt>
@@ -690,19 +709,11 @@
             </div>
             <div>
               <dt>رقم الهاتف</dt>
-              <dd dir="ltr">{{ personalControls['phone'].value || '—' }}</dd>
+              <dd dir="ltr">+20 {{ personalControls['phone'].value || '—' }}</dd>
             </div>
             <div>
-              <dt>الدولة</dt>
-              <dd>{{ personalControls['country'].value || '—' }}</dd>
-            </div>
-            <div>
-              <dt>المدينة</dt>
-              <dd>{{ personalControls['city'].value || '—' }}</dd>
-            </div>
-            <div>
-              <dt>صورة الملف الشخصي</dt>
-              <dd>{{ selectedPhotoName || 'لم يتم إرفاق صورة' }}</dd>
+              <dt>النوع</dt>
+              <dd>{{ personalControls['gender'].value === 'female' ? 'أنثى' : personalControls['gender'].value === 'male' ? 'ذكر' : '—' }}</dd>
             </div>
           </dl>
         </section>
