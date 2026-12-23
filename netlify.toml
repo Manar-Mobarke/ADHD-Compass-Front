@@ -1,0 +1,10 @@
+[build]
+  command = "npm run build"
+  # Angular writes the browser bundle to dist/<project name in angular.json>/browser
+  publish = "dist/ADHD-Front/browser"
+
+# Serve index.html for client-side routes such as /login or /specialists
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
