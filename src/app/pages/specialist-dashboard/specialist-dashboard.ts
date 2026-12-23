@@ -6,6 +6,7 @@ export type DayKey = 'saturday' | 'sunday' | 'monday' | 'tuesday' | 'wednesday' 
 export type PeriodStatus = 'available' | 'closed';
 export type CalendarStatus = 'completed' | 'in_progress' | 'booked' | 'confirmed' | 'available' | 'cancelled';
 export type SessionType = 'online' | 'in_person';
+export type SessionKind = 'assessment' | 'follow_up';
 export type ReportStatus = 'pending' | 'draft' | 'completed';
 export type DashboardSection = 'calendar' | 'sessions';
 export type SessionsTab = 'upcoming' | 'completed' | 'cancelled';
@@ -69,6 +70,8 @@ export interface Appointment {
   startTime: string; // HH:mm e.g. "09:00"
   endTime: string;   // HH:mm e.g. "10:00"
   sessionType: SessionType;
+  sessionKind?: SessionKind;
+  isDiagnosed?: boolean;
   status: CalendarStatus;
   notes?: string;
   reportStatus?: ReportStatus;
@@ -141,8 +144,13 @@ export class SpecialistDashboardComponent implements OnInit {
   readonly formError = signal('');
   readonly updateNotice = signal('');
   readonly sessionActionNotice = signal('');
+  readonly cancellationError = signal('');
   readonly selectedAppointmentId = signal<number | null>(null);
   readonly reportDraft = signal('');
+  readonly reportFamilyDraft = signal('');
+  readonly reportTextDir = signal<'rtl' | 'ltr'>('rtl');
+  readonly reportChildBold = signal(false);
+  readonly reportFamilyBold = signal(false);
   readonly deletePeriodTarget = signal<{ day: DayKey; period: WorkPeriod } | null>(null);
   readonly bookedPeriodAction = signal<{
     mode: 'edit' | 'delete';
@@ -267,6 +275,8 @@ export class SpecialistDashboardComponent implements OnInit {
       startTime: '10:00',
       endTime: '11:00',
       sessionType: 'online',
+      sessionKind: 'assessment',
+      isDiagnosed: true,
       status: 'booked',
       notes: 'متابعة دورية لاضطراب تشتت الانتباه'
     },
@@ -317,6 +327,8 @@ export class SpecialistDashboardComponent implements OnInit {
       startTime: '09:30',
       endTime: '10:30',
       sessionType: 'online',
+      sessionKind: 'assessment',
+      isDiagnosed: true,
       status: 'booked',
       notes: 'متابعة الخطة العلاجية'
     },
@@ -340,6 +352,7 @@ export class SpecialistDashboardComponent implements OnInit {
       startTime: '13:00',
       endTime: '14:00',
       sessionType: 'online',
+      sessionKind: 'follow_up',
       status: 'booked'
     },
     {
@@ -940,10 +953,10 @@ export class SpecialistDashboardComponent implements OnInit {
   openCancellationConfirmation(): void {
     const appointment = this.selectedAppointment();
     if (!appointment || !['booked', 'confirmed'].includes(appointment.status)) {
-      this.sessionActionNotice.set('لا يمكن إلغاء هذه الجلسة حسب حالتها الحالية.');
+      this.cancellationError.set('لا يمكن إلغاء هذه الجلسة حسب حالتها الحالية.');
       return;
     }
-    this.sessionActionNotice.set('');
+    this.cancellationError.set('');
     this.dialogView.set('cancel-confirmation');
   }
 
@@ -970,13 +983,37 @@ export class SpecialistDashboardComponent implements OnInit {
       return;
     }
 
+    const previousAppointments = this.appointments();
     this.appointments.update((items) =>
       items.map((item) => item.id === id ? { ...item, status: 'in_progress' } : item)
     );
-    this.sessionActionNotice.set(
-      this.savePersistedData()
-        ? 'تم تسجيل بدء الجلسة على هذا الجهاز فقط؛ لا يتوفر حالياً تكامل لبدء مكالمة.'
-        : this.updateNotice()
+    if (!this.savePersistedData()) {
+      this.appointments.set(previousAppointments);
+      this.sessionActionNotice.set(this.updateNotice());
+      return;
+    }
+
+    const startedAppointment = this.appointments().find((item) => item.id === id);
+    if (startedAppointment) {
+      void this.router.navigate(['/session', id], { state: { appointment: startedAppointment } }).then(
+        (navigated) => {
+          if (!navigated) {
+            this.sessionActionNotice.set('تعذر فتح واجهة الجلسة. يمكنك المحاولة مرة أخرى.');
+          }
+        },
+        () => this.sessionActionNotice.set('تعذر فتح واجهة الجلسة. يمكنك المحاولة مرة أخرى.')
+      );
+    }
+  }
+
+  openPatientCase(appointment: Appointment): void {
+    void this.router.navigate(['/patient-case', appointment.id], { state: { appointment } }).then(
+      (navigated) => {
+        if (!navigated) {
+          this.sessionActionNotice.set('تعذر فتح ملف الحالة. يمكنك المحاولة مرة أخرى.');
+        }
+      },
+      () => this.sessionActionNotice.set('تعذر فتح ملف الحالة. يمكنك المحاولة مرة أخرى.')
     );
   }
 
@@ -1010,14 +1047,43 @@ export class SpecialistDashboardComponent implements OnInit {
       this.sessionActionNotice.set('لا يمكن إنشاء تقرير لهذه الجلسة أو أن التقرير مكتمل بالفعل.');
       return;
     }
-    this.reportDraft.set(appointment.reportText ?? '');
+    const parts = (appointment.reportText ?? '').split('\n\n--- الأسرة / الأهل ---\n');
+    this.reportDraft.set(parts[0] ?? '');
+    this.reportFamilyDraft.set(parts[1] ?? '');
     this.sessionActionNotice.set('');
     this.dialogView.set('report-editor');
   }
 
+  applyReportFormat(section: 'child' | 'family', action: 'bold' | 'list' | 'align'): void {
+    if (action === 'align') {
+      this.reportTextDir.update((dir) => (dir === 'rtl' ? 'ltr' : 'rtl'));
+      return;
+    }
+    if (action === 'bold') {
+      if (section === 'child') {
+        this.reportChildBold.update((v) => !v);
+      } else {
+        this.reportFamilyBold.update((v) => !v);
+      }
+      return;
+    }
+    const target = section === 'child' ? this.reportDraft : this.reportFamilyDraft;
+    const current = target();
+    target.set(current ? `${current}\n• ` : '• ');
+  }
+
+  private buildCombinedReportText(): string {
+    const child = this.reportDraft().trim();
+    const family = this.reportFamilyDraft().trim();
+    if (child && family) {
+      return `${child}\n\n--- الأسرة / الأهل ---\n${family}`;
+    }
+    return child || family;
+  }
+
   saveReportDraft(): void {
     const appointment = this.selectedAppointment();
-    const reportText = this.reportDraft().trim();
+    const reportText = this.buildCombinedReportText();
     if (!appointment || appointment.status !== 'completed' || appointment.reportStatus === 'completed') {
       return;
     }
@@ -1039,7 +1105,7 @@ export class SpecialistDashboardComponent implements OnInit {
   saveReport(event: Event): void {
     event.preventDefault();
     const appointment = this.selectedAppointment();
-    const reportText = this.reportDraft().trim();
+    const reportText = this.buildCombinedReportText();
     if (!appointment || appointment.status !== 'completed' || appointment.reportStatus === 'completed') {
       this.sessionActionNotice.set('لا يمكن حفظ تقرير لهذه الجلسة حسب حالتها الحالية.');
       return;
@@ -1074,12 +1140,6 @@ export class SpecialistDashboardComponent implements OnInit {
     this.dialogView.set('report-view');
   }
 
-  showPatientFileUnavailable(): void {
-    const message = 'لا يتوفر تكامل لملف الحالة في النظام الحالي.';
-    this.sessionActionNotice.set(message);
-    this.updateNotice.set(message);
-  }
-
   isReportPending(appointment: Appointment): boolean {
     return appointment.status === 'completed' && appointment.reportStatus !== 'completed';
   }
@@ -1092,7 +1152,12 @@ export class SpecialistDashboardComponent implements OnInit {
   formattedSessionDate(appointment: Appointment): string {
     const date = this.parseDate(appointment.dateStr);
     return date
-      ? new Intl.DateTimeFormat('ar-EG', { dateStyle: 'long' }).format(date)
+      ? new Intl.DateTimeFormat('ar-EG', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric'
+        }).format(date)
       : 'تاريخ غير صالح';
   }
 
@@ -1211,15 +1276,29 @@ export class SpecialistDashboardComponent implements OnInit {
 
   cancelAppointment(id: number): void {
     const appointment = this.appointments().find((item) => item.id === id);
-    if (!appointment || !['booked', 'confirmed'].includes(appointment.status)) {
-      this.updateNotice.set('لا يمكن إلغاء جلسة جارية أو مكتملة أو ملغاة.');
+    if (!appointment) {
+      this.cancellationError.set('تعذر العثور على الجلسة.');
       return;
     }
+    if (appointment.status === 'completed') {
+      this.cancellationError.set('لا يمكن إلغاء جلسة مكتملة.');
+      this.updateNotice.set('لا يمكن إلغاء جلسة مكتملة.');
+      return;
+    }
+    if (!['booked', 'confirmed'].includes(appointment.status)) {
+      this.cancellationError.set('لا يمكن إلغاء جلسة جارية أو ملغاة.');
+      return;
+    }
+    const previousAppointments = this.appointments();
     this.appointments.update((list) =>
       list.map((a) => (a.id === id ? { ...a, status: 'cancelled' } : a))
     );
-    this.updateNotice.set('تم تحديث حالة الجلسة على هذا الجهاز فقط؛ لا يتوفر اتصال بالخادم.');
-    this.savePersistedData();
+    if (!this.savePersistedData()) {
+      this.appointments.set(previousAppointments);
+      this.cancellationError.set(this.updateNotice());
+      return;
+    }
+    this.updateNotice.set('تم إلغاء الجلسة وتحديث التقويم على هذا الجهاز.');
     this.closeDialog();
   }
 

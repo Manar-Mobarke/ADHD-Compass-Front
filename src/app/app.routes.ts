@@ -21,6 +21,22 @@ export const routes: Routes = [
       )
   },
   {
+    path: 'patient-case/:appointmentId',
+    loadComponent: () =>
+      import('./pages/appointment-workspace/appointment-workspace').then(
+        (module) => module.AppointmentWorkspaceComponent
+      ),
+    data: { workspaceView: 'patient-case' }
+  },
+  {
+    path: 'session/:appointmentId',
+    loadComponent: () =>
+      import('./pages/appointment-workspace/appointment-workspace').then(
+        (module) => module.AppointmentWorkspaceComponent
+      ),
+    data: { workspaceView: 'session' }
+  },
+  {
     path: 'register',
     loadComponent: () =>
       import('./pages/registration-type-selection/registration-type-selection').then(

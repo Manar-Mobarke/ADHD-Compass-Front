@@ -181,6 +181,10 @@ describe('SpecialistDashboardComponent', () => {
 
     component.reportFilter.set('completed');
     expect(component.filteredSessions().length).toBe(1);
+
+    component.sessionsTab.set('upcoming');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('بدء الجلسة');
   });
 
   it('should render Figma booked session details actions including start, case file, and cancel', () => {
@@ -192,12 +196,40 @@ describe('SpecialistDashboardComponent', () => {
     expect(text).toContain('بدء الجلسة');
     expect(text).toContain('عرض ملف الحالة');
     expect(text).toContain('إلغاء الجلسة');
+    expect(text).toContain(booked.patientName);
+    expect(text).toContain(component.formattedSessionDate(booked));
+    expect(text).toContain(component.sessionDuration(booked));
+    expect((fixture.nativeElement.querySelector('.session-start-button') as HTMLButtonElement).disabled).toBe(false);
     expect(fixture.nativeElement.querySelector('[role="dialog"]')!.getAttribute('aria-labelledby'))
       .toBe('session-details-title');
   });
 
+  it('should open the matching appointment modal when a weekly calendar card is clicked', () => {
+    const booked = component.appointments().find((apt) => apt.status === 'booked')!;
+    const card = Array.from(
+      fixture.nativeElement.querySelectorAll('.appointment-card') as NodeListOf<HTMLButtonElement>
+    ).find((button) => button.getAttribute('aria-label')?.includes(booked.patientName));
+
+    expect(card).toBeTruthy();
+    card?.click();
+    fixture.detectChanges();
+
+    expect(component.selectedAppointment()?.id).toBe(booked.id);
+    expect(fixture.nativeElement.textContent).toContain(booked.patientName);
+    expect(component.dialogView()).toBe('session-details');
+  });
+
+  it('should disable starting a session when its status makes it unavailable', () => {
+    const appointment = component.appointments().find((apt) => apt.status === 'completed')!;
+    component.openSessionDetails(appointment);
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement.querySelector('.session-start-button') as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it('should allow a booked session to start and finish, then require a report', () => {
     const appointment = component.appointments().find((apt) => apt.status === 'booked')!;
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
     component.openSessionDetails(appointment);
     fixture.detectChanges();
 
@@ -207,12 +239,15 @@ describe('SpecialistDashboardComponent', () => {
     fixture.detectChanges();
 
     expect(component.appointments().find((apt) => apt.id === appointment.id)?.status).toBe('in_progress');
+    expect(navigateSpy).toHaveBeenCalledWith(['/session', appointment.id], {
+      state: { appointment: expect.objectContaining({ status: 'in_progress' }) }
+    });
     component.sessionsTab.set('upcoming');
     expect(component.filteredSessions().some((apt) => apt.id === appointment.id)).toBe(true);
     expect(fixture.nativeElement.textContent).toContain('إنهاء الجلسة');
 
     const finishButton = Array.from(
-      fixture.nativeElement.querySelectorAll('.session-primary-button')
+      fixture.nativeElement.querySelectorAll('.session-primary-button') as NodeListOf<HTMLButtonElement>
     ).find((button) => button.textContent?.includes('إنهاء الجلسة')) as HTMLButtonElement;
     finishButton.click();
     fixture.detectChanges();
@@ -310,6 +345,36 @@ describe('SpecialistDashboardComponent', () => {
     expect(component.appointments().find((item) => item.id === appointment.id)?.status).toBe('cancelled');
   });
 
+  it('should keep the session and confirmation open when local persistence fails', () => {
+    const appointment = component.appointments()[0];
+    component.openSessionDetails(appointment);
+    component.openCancellationConfirmation();
+    const storageSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('Storage unavailable');
+    });
+
+    try {
+      component.cancelAppointment(appointment.id);
+
+      expect(component.appointments().find((item) => item.id === appointment.id)?.status).toBe('booked');
+      expect(component.dialogView()).toBe('cancel-confirmation');
+      expect(component.cancellationError()).toContain('تعذر حفظ');
+    } finally {
+      storageSpy.mockRestore();
+    }
+  });
+
+  it('should navigate to the selected patient case with that appointment data', () => {
+    const appointment = component.appointments()[0];
+    const navigateSpy = vi.spyOn(router, 'navigate');
+
+    component.openPatientCase(appointment);
+
+    expect(navigateSpy).toHaveBeenCalledWith(['/patient-case', appointment.id], {
+      state: { appointment }
+    });
+  });
+
   it('should confirm only a pending session', () => {
     const appointment = component.appointments()[0];
 
@@ -331,8 +396,23 @@ describe('SpecialistDashboardComponent', () => {
 
   it('should complete and display a report once for a completed session', () => {
     const completed = component.appointments().find((appointment) => appointment.status === 'completed' && appointment.reportStatus !== 'completed')!;
+    const navigateSpy = vi.spyOn(router, 'navigate');
     component.openSessionDetails(completed);
-    component.openReportEditor();
+    fixture.detectChanges();
+
+    const reportButton = Array.from(
+      fixture.nativeElement.querySelectorAll('.session-primary-button') as NodeListOf<HTMLButtonElement>
+    ).find((button) => button.textContent?.includes('كتابة التقرير')) as HTMLButtonElement;
+    expect(reportButton).toBeTruthy();
+    reportButton.click();
+    fixture.detectChanges();
+
+    expect(component.dialogView()).toBe('report-editor');
+    expect(component.selectedAppointment()?.id).toBe(completed.id);
+    expect(fixture.nativeElement.querySelector('[role="dialog"]')!.getAttribute('aria-labelledby'))
+      .toBe('report-editor-title');
+    expect(navigateSpy).not.toHaveBeenCalled();
+
     component.reportDraft.set('ملخص الجلسة وخطة المتابعة.');
 
     component.saveReport({ preventDefault: () => {} } as unknown as Event);

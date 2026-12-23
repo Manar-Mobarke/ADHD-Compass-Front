@@ -1,0 +1,201 @@
+<div class="case-shell" dir="rtl" lang="ar">
+  <main class="case-main">
+    <header class="case-header">
+      <button type="button" class="back-button" (click)="returnToDashboard()">
+        <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+        العودة
+      </button>
+      <h1>ملف الحالة</h1>
+    </header>
+
+    @if (isLoading()) {
+      <div class="loading-state" role="status" aria-live="polite">جارٍ تحميل ملف الحالة...</div>
+    } @else if (errorMessage() && !appointment()) {
+      <div class="empty-state" role="alert">
+        <span class="material-symbols-outlined" aria-hidden="true">folder_off</span>
+        <p>{{ errorMessage() }}</p>
+        <button type="button" class="secondary-button" (click)="returnToDashboard()">العودة إلى لوحة الأخصائي</button>
+      </div>
+    } @else if (appointment(); as selectedAppointment) {
+      <section class="patient-card">
+        <div class="patient-avatar" aria-hidden="true">
+          <span class="material-symbols-outlined">person</span>
+        </div>
+        <div class="patient-summary">
+          <h2>{{ selectedAppointment.patientName }}</h2>
+          <div class="patient-meta">
+            @if (selectedAppointment.patientAge) {
+              <span><strong>العمر:</strong> {{ selectedAppointment.patientAge }} سنوات</span>
+            }
+            @if (selectedAppointment.patientPhone) {
+              <span dir="ltr">{{ selectedAppointment.patientPhone }}</span>
+            }
+            @if (selectedAppointment.isDiagnosed) {
+              <span class="diagnosed-badge">مُشخص</span>
+            }
+          </div>
+        </div>
+        <span class="patient-status">{{ statusLabel(selectedAppointment.status) }}</span>
+      </section>
+
+      @if (errorMessage()) {
+        <p class="workspace-feedback" role="status">{{ errorMessage() }}</p>
+      }
+
+      <section class="content-card timeline-card">
+        <h2>السجل الزمني للحالة</h2>
+        @if (sessionHistory().length === 0) {
+          <p class="empty-copy">لا توجد جلسات مسجلة لهذا المريض حتى الآن.</p>
+        } @else {
+          <div class="timeline">
+            @for (session of sessionHistory(); track session.id) {
+              <article class="timeline-item" [class.cancelled-session]="session.status === 'cancelled'">
+                <div class="timeline-marker">
+                  <span class="material-symbols-outlined" aria-hidden="true">
+                    {{ session.status === 'completed' ? 'check_circle' : session.status === 'cancelled' ? 'cancel' : 'schedule' }}
+                  </span>
+                </div>
+                <div class="timeline-content">
+                  <span class="timeline-title">
+                    {{ session.status === 'completed' ? 'تمت الجلسة' : statusLabel(session.status) }}
+                  </span>
+                  @if (session.notes) {
+                    <p>{{ session.notes }}</p>
+                  }
+                </div>
+                <div class="timeline-date">
+                  <span class="material-symbols-outlined" aria-hidden="true">calendar_today</span>
+                  <span>{{ formattedDate(session.dateStr) }}</span>
+                  <span>{{ formatTime(session.startTime) }} - {{ formatTime(session.endTime) }}</span>
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+
+      @if (!isSessionView) {
+        <section class="content-card reports-card">
+          <h2>تقارير المريض</h2>
+          @if (reportSessions().length === 0) {
+            <p class="empty-copy">لا توجد جلسات مكتملة للتقرير حتى الآن.</p>
+          } @else {
+            <div class="report-list">
+              @for (session of reportSessions(); track session.id) {
+                <article class="report-row">
+                  @if (session.reportStatus === 'completed') {
+                    <button type="button" class="report-action view-action" (click)="viewReport(session)">
+                      <span class="material-symbols-outlined" aria-hidden="true">description</span>
+                      عرض التقرير
+                    </button>
+                  } @else if (session.reportStatus === 'draft') {
+                    <button type="button" class="report-action edit-action" (click)="openReportEditor(session)">
+                      <span class="material-symbols-outlined" aria-hidden="true">edit_document</span>
+                      استكمال التقرير
+                    </button>
+                  } @else {
+                    <button type="button" class="report-action add-action" (click)="openReportEditor(session)">
+                      <span class="material-symbols-outlined" aria-hidden="true">add</span>
+                      كتابة التقرير
+                    </button>
+                  }
+                  <div class="report-info">
+                    <strong>{{ reportStatusLabel(session) }}</strong>
+                    <span class="material-symbols-outlined" aria-hidden="true">calendar_today</span>
+                    <span>{{ formattedDate(session.dateStr) }}</span>
+                  </div>
+                </article>
+              }
+            </div>
+          }
+        </section>
+      }
+
+      @if (isSessionView) {
+        <section class="content-card session-actions-card">
+          <h2>إجراء الجلسة</h2>
+          <div class="session-room-notice">
+            <span class="material-symbols-outlined" aria-hidden="true">info</span>
+            <p>واجهة الاتصال المرئي غير متاحة حاليًا. يمكنك تسجيل إنهاء الجلسة بعد إتمامها.</p>
+          </div>
+          @if (selectedAppointment.status === 'in_progress') {
+            <button type="button" class="finish-button" (click)="finishSession()">إنهاء الجلسة</button>
+          }
+        </section>
+      }
+    }
+  </main>
+
+  <aside class="case-sidebar" aria-label="القائمة الجانبية">
+    <div>
+      <a class="sidebar-brand" routerLink="/" aria-label="ADHD Compass - الصفحة الرئيسية">
+        <img src="ADHD-Logo.png" alt="" width="40" height="40" />
+        <div>
+          <strong>ADHD Compass</strong>
+          <small>بوابة المتخصصين</small>
+        </div>
+      </a>
+      <nav class="sidebar-nav" aria-label="التنقل الرئيسي">
+        <a routerLink="/specialist-dashboard" [queryParams]="{ view: 'calendar' }">
+          <span class="material-symbols-outlined" aria-hidden="true">calendar_today</span>
+          التقويم والمواعيد
+        </a>
+        <a routerLink="/specialist-dashboard" [queryParams]="{ view: 'sessions' }">
+          <span class="material-symbols-outlined" aria-hidden="true">video_chat</span>
+          الجلسات
+        </a>
+        <a class="current" aria-current="page" href="#case-profile">
+          <span class="material-symbols-outlined" aria-hidden="true">person</span>
+          الملف الشخصي
+        </a>
+      </nav>
+    </div>
+    <div class="sidebar-profile">
+      <img src="ADHD-Logo.png" alt="" width="40" height="40" />
+      <div>
+        <strong>د. عمر الشريف</strong>
+        <small>أخصائي نفسي سريري</small>
+      </div>
+    </div>
+  </aside>
+</div>
+
+@if (reportDialogOpen() && reportTarget(); as target) {
+  <div class="report-modal-backdrop" (click)="closeReportDialog()">
+    <section class="report-modal" role="dialog" aria-modal="true" aria-labelledby="case-report-title"
+      (click)="$event.stopPropagation()">
+      <header>
+        <div>
+          <h2 id="case-report-title">{{ reportReadOnly() ? 'عرض التقرير' : target.reportStatus === 'draft' ? 'استكمال التقرير' : 'كتابة التقرير' }}</h2>
+          <p>{{ target.patientName }} · {{ formattedDate(target.dateStr) }}</p>
+        </div>
+        <button type="button" class="modal-close" aria-label="إغلاق" (click)="closeReportDialog()">
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </header>
+      <div class="report-modal-content">
+        <label for="case-child-report">الطفل / المراهق</label>
+        <textarea id="case-child-report" rows="5" [value]="reportDraft()"
+          (input)="reportDraft.set($any($event.target).value)"
+          [readonly]="reportReadOnly()"
+          placeholder="اكتب الملاحظات السريرية المباشرة حول الجلسة..."></textarea>
+
+        <label for="case-family-report">الأسرة / الأهل</label>
+        <textarea id="case-family-report" rows="4" [value]="familyDraft()"
+          (input)="familyDraft.set($any($event.target).value)"
+          [readonly]="reportReadOnly()"
+          placeholder="اكتب ملاحظات الأسرة والتوصيات الموجهة للأهل..."></textarea>
+      </div>
+      @if (!reportReadOnly()) {
+      <footer>
+        <button type="button" class="secondary-button" (click)="saveReport(false)">حفظ كمسودة</button>
+        <button type="button" class="approve-button" (click)="saveReport(true)">اعتماد التقرير</button>
+      </footer>
+      } @else {
+      <footer>
+        <button type="button" class="secondary-button" (click)="closeReportDialog()">إغلاق</button>
+      </footer>
+      }
+    </section>
+  </div>
+}
