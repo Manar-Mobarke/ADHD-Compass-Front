@@ -5,7 +5,7 @@ import type { SpecialistSidebarSection } from '../../components/specialist-sideb
 import { ReportSessionStore } from '../../services/report-session-store';
 import type { Appointment } from '../specialist-dashboard/specialist-dashboard';
 
-type WorkspaceView = 'patient-case' | 'session';
+type WorkspaceView = 'patient-case' | 'history' | 'session';
 
 @Component({
   selector: 'app-appointment-workspace',
@@ -31,6 +31,10 @@ export class AppointmentWorkspaceComponent {
 
   get isSessionView(): boolean {
     return this.view === 'session';
+  }
+
+  get isHistoryView(): boolean {
+    return this.view === 'history';
   }
 
   navigateFromSidebar(section: SpecialistSidebarSection): void {
@@ -91,6 +95,36 @@ export class AppointmentWorkspaceComponent {
         }
       },
       () => this.errorMessage.set('تعذر العودة إلى التقويم.')
+    );
+  }
+
+  returnFromWorkspace(): void {
+    const appointment = this.appointment();
+    if (!this.isHistoryView || !appointment) {
+      this.returnToDashboard();
+      return;
+    }
+
+    void this.router.navigate(['/patient-case', appointment.id], { state: { appointment } }).then(
+      (navigated) => {
+        if (!navigated) this.errorMessage.set('تعذر العودة إلى ملف الحالة.');
+      },
+      () => this.errorMessage.set('تعذر العودة إلى ملف الحالة.')
+    );
+  }
+
+  viewAllHistory(): void {
+    const appointment = this.appointment();
+    if (!appointment) {
+      this.errorMessage.set('تعذر فتح السجل الزمني دون بيانات المريض.');
+      return;
+    }
+
+    void this.router.navigate(['/patient-history', appointment.id], { state: { appointment } }).then(
+      (navigated) => {
+        if (!navigated) this.errorMessage.set('تعذر فتح السجل الزمني الكامل.');
+      },
+      () => this.errorMessage.set('تعذر فتح السجل الزمني الكامل.')
     );
   }
 
@@ -166,7 +200,7 @@ export class AppointmentWorkspaceComponent {
   reportStatusLabel(appointment: Appointment): string {
     if (appointment.reportStatus === 'completed') return 'مكتمل';
     if (appointment.reportStatus === 'draft') return 'مسودة';
-    return 'غير مكتمل';
+    return 'لم يبدأ';
   }
 
   openReportEditor(target: Appointment): void {

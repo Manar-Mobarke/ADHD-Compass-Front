@@ -36,6 +36,14 @@ export const routes: Routes = [
     data: { workspaceView: 'patient-case' }
   },
   {
+    path: 'patient-history/:appointmentId',
+    loadComponent: () =>
+      import('./pages/appointment-workspace/appointment-workspace').then(
+        (module) => module.AppointmentWorkspaceComponent
+      ),
+    data: { workspaceView: 'history' }
+  },
+  {
     path: 'session/:appointmentId',
     loadComponent: () =>
       import('./pages/appointment-workspace/appointment-workspace').then(

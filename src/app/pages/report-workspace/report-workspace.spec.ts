@@ -60,6 +60,15 @@ describe('ReportWorkspaceComponent', () => {
     expect(fixture.nativeElement.querySelectorAll('textarea')).toHaveLength(2);
   });
 
+  it('should describe the stored session type without assuming every session is an assessment', () => {
+    fixture = TestBed.createComponent(ReportWorkspaceComponent);
+    const component = fixture.componentInstance;
+
+    expect(component.reportSessionKindLabel({ ...appointment, sessionKind: 'assessment' })).toBe('جلسة تقييم');
+    expect(component.reportSessionKindLabel({ ...appointment, sessionKind: 'follow_up' })).toBe('جلسة متابعة');
+    expect(component.reportSessionKindLabel(appointment)).toBe('الجلسة');
+  });
+
   it('should save a draft in session memory without persisting report text', () => {
     const unrelated: Appointment = {
       ...appointment,

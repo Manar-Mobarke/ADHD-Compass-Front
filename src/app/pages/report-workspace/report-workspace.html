@@ -15,7 +15,7 @@
             العودة
           </button>
           <h1>{{ pageTitle }}</h1>
-          <p>جلسة تقييم</p>
+          <p>{{ reportSessionKindLabel(session) }}</p>
         </div>
         @if (session.isDiagnosed) {
           <span class="diagnosed-badge">
@@ -38,12 +38,12 @@
       }
 
       <section class="report-card">
-        <label for="child-report">الطفل / المراهق</label>
+        <label for="session-report">ملاحظات الجلسة</label>
         @if (isReadOnly) {
           <p class="report-copy" dir="auto">{{ reportDraft() || 'لا توجد ملاحظات مسجلة.' }}</p>
         } @else {
           <div class="editor-box">
-            <textarea id="child-report" rows="5" [value]="reportDraft()"
+            <textarea id="session-report" rows="5" [value]="reportDraft()"
               [class.is-bold]="childBold()" [attr.dir]="reportTextDir()"
               (input)="reportDraft.set($any($event.target).value)"
               placeholder="اكتب الملاحظات السريرية المباشرة حول الجلسة..."></textarea>

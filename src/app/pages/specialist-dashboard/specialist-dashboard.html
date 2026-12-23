@@ -211,7 +211,7 @@
             <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
             {{ formatTime(session.startTime) }} - {{ formatTime(session.endTime) }}
           </span>
-          @if (session.sessionKind === 'assessment') {
+          @if (sessionsTab() === 'upcoming' && session.sessionKind === 'assessment') {
           <span class="session-kind-label">جلسة تقييم</span>
           }
         </div>
@@ -221,6 +221,8 @@
       <span class="session-list-badge badge-draft">مسودة</span>
       } @else if (session.status === 'completed' && session.reportStatus === 'completed') {
       <span class="session-list-badge badge-done">مكتمل</span>
+      } @else if (session.status === 'completed') {
+      <span class="session-list-badge badge-draft">لم يبدأ</span>
       } @else if (session.status === 'cancelled') {
       <span class="session-list-badge badge-cancelled">ملغاة</span>
       }

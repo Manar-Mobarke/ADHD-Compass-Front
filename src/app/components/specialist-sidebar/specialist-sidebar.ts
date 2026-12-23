@@ -13,8 +13,8 @@ type SpecialistSidebarActiveSection = SpecialistSidebarSection | 'case' | null;
 })
 export class SpecialistSidebarComponent {
   @Input() activeSection: SpecialistSidebarActiveSection = null;
-  @Input() specialistName = 'د. عمر الشريف';
-  @Input() specialistTitle = 'أخصائي نفسي سريري';
+  @Input() specialistName = 'الأخصائي';
+  @Input() specialistTitle = '';
   @Output() sectionSelected = new EventEmitter<SpecialistSidebarSection>();
   @Output() profileSelected = new EventEmitter<void>();
 }

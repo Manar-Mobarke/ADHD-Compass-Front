@@ -88,8 +88,12 @@
               <div class="form-field">
                 <label for="birthDate">تاريخ الميلاد <span>*</span></label>
                 <input id="birthDate" type="date" formControlName="birthDate" dir="ltr" />
-                @if (personalControls['birthDate'].touched && personalControls['birthDate'].invalid) {
+                @if (personalControls['birthDate'].touched && personalControls['birthDate'].hasError('required')) {
                   <small class="error-message">يرجى إدخال تاريخ الميلاد.</small>
+                } @else if (personalControls['birthDate'].touched && personalControls['birthDate'].hasError('invalidDate')) {
+                  <small class="error-message">يرجى إدخال تاريخ ميلاد صالح.</small>
+                } @else if (personalControls['birthDate'].touched && personalControls['birthDate'].hasError('futureDate')) {
+                  <small class="error-message">لا يمكن أن يكون تاريخ الميلاد في المستقبل.</small>
                 }
               </div>
 
@@ -97,12 +101,12 @@
                 <legend>النوع <span>*</span></legend>
                 <div class="gender-control">
                   <label class="gender-option" [class.selected]="personalControls['gender'].value === 'female'">
-                    <input class="choice-input" type="radio" formControlName="gender" value="female" />
+                    <input class="choice-input" type="radio" name="gender" formControlName="gender" value="female" />
                     <span>أنثى</span>
                     <span class="material-symbols-outlined" aria-hidden="true">female</span>
                   </label>
                   <label class="gender-option" [class.selected]="personalControls['gender'].value === 'male'">
-                    <input class="choice-input" type="radio" formControlName="gender" value="male" />
+                    <input class="choice-input" type="radio" name="gender" formControlName="gender" value="male" />
                     <span>ذكر</span>
                     <span class="material-symbols-outlined" aria-hidden="true">male</span>
                   </label>
@@ -200,7 +204,7 @@
 
         <div class="form-field">
           <label for="graduationYear">سنة التخرج <span>*</span></label>
-          <input id="graduationYear" type="number" formControlName="graduationYear" min="1960" max="2100"
+          <input id="graduationYear" type="number" formControlName="graduationYear" min="1960"
             placeholder="مثال: 2018" />
           @if (educationControls['graduationYear'].touched && educationControls['graduationYear'].invalid) {
           <small class="error-message">يرجى إدخال سنة التخرج بشكل صحيح.</small>
@@ -283,6 +287,9 @@
               <span>الاثنين معًا</span>
             </label>
           </div>
+          @if (professionalControls['workMode'].touched && professionalControls['workMode'].invalid) {
+          <small class="error-message">يرجى اختيار نظام العمل.</small>
+          }
         </fieldset>
 
         <div class="field-row two-up">
@@ -325,6 +332,9 @@
               <span>أكثر من 50</span>
             </label>
           </div>
+          @if (professionalControls['caseCount'].touched && professionalControls['caseCount'].invalid) {
+          <small class="error-message">يرجى اختيار فئة عدد الحالات.</small>
+          }
         </fieldset>
 
         <div class="form-actions auth-actions step-wizard-actions">
@@ -405,6 +415,9 @@
               <span>لا</span>
             </label>
           </div>
+          @if (medicalServicesControls['adhdDiagnosis'].touched && medicalServicesControls['adhdDiagnosis'].invalid) {
+          <small class="error-message">يرجى اختيار الإجابة.</small>
+          }
         </fieldset>
 
         <fieldset class="choice-field">
@@ -419,6 +432,9 @@
               <span>لا</span>
             </label>
           </div>
+          @if (medicalServicesControls['adhdMedication'].touched && medicalServicesControls['adhdMedication'].invalid) {
+          <small class="error-message">يرجى اختيار الإجابة.</small>
+          }
         </fieldset>
 
         <div class="form-actions auth-actions step-wizard-actions">
@@ -462,14 +478,20 @@
 
             <div class="field-row two-up">
               <div class="form-field">
-                <label [for]="'certificateIssuer' + i">الجهة المانحة</label>
+                <label [for]="'certificateIssuer' + i">الجهة المانحة <span>*</span></label>
                 <input [id]="'certificateIssuer' + i" type="text" formControlName="issuer"
                   placeholder="مثال: جامعة عين شمس" />
+                @if (certificate.get('issuer')?.touched && certificate.get('issuer')?.invalid) {
+                <small class="error-message">يرجى إدخال الجهة المانحة.</small>
+                }
               </div>
 
               <div class="form-field">
-                <label [for]="'certificateDate' + i">تاريخ الإصدار</label>
+                <label [for]="'certificateDate' + i">تاريخ الإصدار <span>*</span></label>
                 <input [id]="'certificateDate' + i" type="date" formControlName="issueDate" />
+                @if (certificate.get('issueDate')?.touched && certificate.get('issueDate')?.invalid) {
+                <small class="error-message">يرجى إدخال تاريخ الإصدار.</small>
+                }
               </div>
             </div>
 

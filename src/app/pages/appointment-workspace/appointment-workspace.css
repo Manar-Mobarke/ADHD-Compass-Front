@@ -29,6 +29,9 @@
 .workspace-feedback { margin: -6px 0 14px; padding: 9px 12px; border: 1px solid #fde68a; border-radius: 8px; background: #fffbeb; color: #92400e; font-size: 12px; }
 .content-card { margin-bottom: 18px; border-radius: 10px; padding: 18px 20px; }
 .content-card h2 { margin: 0 0 14px; color: #142a55; font-size: 16px; font-weight: 800; }
+.content-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.content-card-heading h2 { margin-bottom: 0; }
+.view-all-button { border: 0; background: transparent; color: #275e67; font: inherit; font-size: 0.875rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .timeline { position: relative; border-inline-start: 2px solid #edf1f4; margin-inline-start: 10px; }
 .timeline-item { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; min-height: 62px; gap: 8px; margin-inline-start: -12px; }
 .timeline-item:not(:last-child) { border-bottom: 1px solid #edf0f3; }

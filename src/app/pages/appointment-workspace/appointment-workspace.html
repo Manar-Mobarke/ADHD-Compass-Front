@@ -1,11 +1,11 @@
 <div class="case-shell" dir="rtl" lang="ar">
   <main class="case-main">
     <header class="case-header">
-      <button type="button" class="back-button" (click)="returnToDashboard()">
+      <button type="button" class="back-button" (click)="returnFromWorkspace()">
         <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
         العودة
       </button>
-      <h1>ملف الحالة</h1>
+      <h1>{{ isHistoryView ? 'السجل الزمني الكامل' : 'ملف الحالة' }}</h1>
     </header>
 
     @if (isLoading()) {
@@ -14,7 +14,7 @@
       <div class="empty-state" role="alert">
         <span class="material-symbols-outlined" aria-hidden="true">folder_off</span>
         <p>{{ errorMessage() }}</p>
-        <button type="button" class="secondary-button" (click)="returnToDashboard()">العودة إلى لوحة الأخصائي</button>
+        <button type="button" class="secondary-button" (click)="returnFromWorkspace()">العودة</button>
       </div>
     } @else if (appointment(); as selectedAppointment) {
       <section class="patient-card">
@@ -43,7 +43,12 @@
       }
 
       <section class="content-card timeline-card">
-        <h2>السجل الزمني للحالة</h2>
+        <div class="content-card-heading">
+          <h2>السجل الزمني للحالة</h2>
+          @if (!isHistoryView) {
+            <button type="button" class="view-all-button" (click)="viewAllHistory()">عرض الكل</button>
+          }
+        </div>
         @if (sessionHistory().length === 0) {
           <p class="empty-copy">لا توجد جلسات مسجلة لهذا المريض حتى الآن.</p>
         } @else {
@@ -74,7 +79,7 @@
         }
       </section>
 
-      @if (!isSessionView) {
+      @if (!isSessionView && !isHistoryView) {
         <section class="content-card reports-card">
           <h2>تقارير المريض</h2>
           @if (reportSessions().length === 0) {

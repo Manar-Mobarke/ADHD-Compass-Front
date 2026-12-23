@@ -50,6 +50,12 @@ export class ReportWorkspaceComponent {
     return this.mode() === 'view';
   }
 
+  reportSessionKindLabel(appointment: Appointment): string {
+    if (appointment.sessionKind === 'assessment') return 'جلسة تقييم';
+    if (appointment.sessionKind === 'follow_up') return 'جلسة متابعة';
+    return 'الجلسة';
+  }
+
   formattedDate(dateStr: string): string {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
     if (!match) return 'تاريخ غير صالح';

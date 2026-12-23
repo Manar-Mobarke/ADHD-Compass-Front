@@ -28,13 +28,13 @@
   .dashboard-sidebar { width: 100%; min-height: auto; padding: 12px 14px; }
   .dashboard-nav { flex-direction: row; overflow-x: auto; margin-top: 10px; }
   .dashboard-nav a { flex: 0 0 auto; padding: 8px 12px; font-size: 12px; }
-  .sidebar-profile { display: none; }
+  .sidebar-profile { margin-top: 10px; padding: 8px 12px; }
 }
 @media (max-width: 900px) {
   :host(.case-sidebar) { width: 100%; flex-basis: auto; }
   :host(.case-sidebar) .dashboard-sidebar { min-height: auto; padding: 10px 14px; }
-  :host(.case-sidebar) .dashboard-brand,
-  :host(.case-sidebar) .sidebar-profile { display: none; }
+  :host(.case-sidebar) .dashboard-brand { display: none; }
   :host(.case-sidebar) .dashboard-nav { flex-direction: row; overflow-x: auto; margin-top: 0; }
   :host(.case-sidebar) .dashboard-nav a { flex: 0 0 auto; padding: 9px 12px; }
+  :host(.case-sidebar) .sidebar-profile { margin-top: 8px; padding: 8px 12px; }
 }

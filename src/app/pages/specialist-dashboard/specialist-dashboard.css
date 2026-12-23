@@ -210,6 +210,7 @@ button.daily-appointment-row:hover { filter: brightness(0.98); }
 .session-list-badge { padding: 5px 13px; border-radius: 9999px; font-size: 13px; font-weight: 600; }
 .badge-draft { background: #f3f4f6; border: 1px solid #e5e7eb; color: #4b5563; }
 .badge-done { background: #f0fdf4; color: #15803d; }
+
 .badge-cancelled { background: #fef2f2; color: #b91c1c; }
 .session-card-actions { flex-wrap: wrap; gap: 12px; }
 .session-action-orange, .session-action-teal, .session-action-outline, .session-action-muted {

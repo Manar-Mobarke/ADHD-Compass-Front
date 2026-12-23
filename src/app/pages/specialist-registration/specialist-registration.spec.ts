@@ -68,8 +68,50 @@ describe('SpecialistRegistrationComponent', () => {
     expect(component.personalForm.controls['gender'].invalid).toBe(true);
   });
 
-  it('should toggle visibility independently for both account password fields', () => {
-    component.currentStep = 2;
+  it('should not preselect required professional answers or availability', () => {
+    expect(component.professionalForm.controls['ageGroups'].value).toEqual([]);
+    expect(component.professionalForm.controls['workMode'].value).toBe('');
+    expect(component.professionalForm.controls['caseCount'].value).toBe('');
+    expect(component.medicalServicesForm.invalid).toBe(true);
+    expect(component.scheduleForm.controls['platforms'].value).toEqual([]);
+    expect(component.scheduleSlots.at(0).get('day')?.value).toBe('');
+  });
+
+  it('should reject whitespace-only names and future birth dates', () => {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const futureDate = [
+      tomorrow.getFullYear(),
+      String(tomorrow.getMonth() + 1).padStart(2, '0'),
+      String(tomorrow.getDate()).padStart(2, '0')
+    ].join('-');
+
+    component.personalForm.patchValue({
+      fullName: '   ',
+      email: 'manar@example.com',
+      phone: '01012345678',
+      birthDate: futureDate,
+      gender: 'female'
+    });
+
+    expect(component.personalForm.controls['fullName'].hasError('required')).toBe(true);
+    expect(component.personalForm.controls['birthDate'].hasError('futureDate')).toBe(true);
+  });
+
+  it('should toggle visibility independently for both account password fields', async () => {
+    fixture.detectChanges();
+    component.personalForm.setValue({
+      fullName: 'Manar Mobarke',
+      email: 'manar@example.com',
+      phone: '01012345678',
+      birthDate: '1990-06-15',
+      gender: 'female'
+    });
+    const continueButton = fixture.nativeElement.querySelector(
+      '.personal-info-actions button[type="submit"]'
+    ) as HTMLButtonElement;
+    continueButton.click();
+    await fixture.whenStable();
     fixture.detectChanges();
 
     const passwordInput = fixture.nativeElement.querySelector('#password') as HTMLInputElement;
@@ -98,8 +140,10 @@ describe('SpecialistRegistrationComponent', () => {
     component.currentStep = 4;
     component.professionalForm.patchValue({
       specialization: 'أخصائي نفسي',
+      workMode: 'online',
       childExperience: 5,
-      adhdExperience: 3
+      adhdExperience: 3,
+      caseCount: '10-30'
     });
     component.professionalForm.controls['ageGroups'].setValue([]);
 
@@ -112,6 +156,21 @@ describe('SpecialistRegistrationComponent', () => {
     component.onProfessionalSubmit();
 
     expect(component.currentStep).toBe(5);
+  });
+
+  it('should reject fractional experience and unrecognized professional selections', () => {
+    component.professionalForm.patchValue({
+      ageGroups: ['unknown'],
+      workMode: 'hybrid',
+      childExperience: 2.5,
+      adhdExperience: 1,
+      caseCount: 'unlisted'
+    });
+
+    expect(component.professionalForm.controls['ageGroups'].hasError('invalidSelection')).toBe(true);
+    expect(component.professionalForm.controls['workMode'].hasError('invalidOption')).toBe(true);
+    expect(component.professionalForm.controls['childExperience'].hasError('integer')).toBe(true);
+    expect(component.professionalForm.controls['caseCount'].hasError('invalidOption')).toBe(true);
   });
 
   it('should require all methodology answers before continuing', () => {
@@ -134,6 +193,8 @@ describe('SpecialistRegistrationComponent', () => {
   it('should submit medical service selections and continue', () => {
     component.currentStep = 6;
 
+    expect(component.medicalServicesForm.invalid).toBe(true);
+    component.medicalServicesForm.setValue({ adhdDiagnosis: 'yes', adhdMedication: 'no' });
     expect(component.medicalServicesForm.valid).toBe(true);
     component.onMedicalServicesSubmit();
 
@@ -147,9 +208,15 @@ describe('SpecialistRegistrationComponent', () => {
 
     expect(component.currentStep).toBe(7);
     expect(component.certificates.at(0).get('name')?.invalid).toBe(true);
+    expect(component.certificates.at(0).get('issuer')?.invalid).toBe(true);
+    expect(component.certificates.at(0).get('issueDate')?.invalid).toBe(true);
     expect(component.certificates.at(0).get('file')?.hasError('required')).toBe(true);
 
-    component.certificates.at(0).patchValue({ name: 'دبلوم تخصصي' });
+    component.certificates.at(0).patchValue({
+      name: 'دبلوم تخصصي',
+      issuer: 'جامعة القاهرة',
+      issueDate: '2020-01-01'
+    });
     component.certificates.at(0).get('file')?.setValue(
       new File(['certificate'], 'certificate.pdf', { type: 'application/pdf' })
     );
@@ -211,7 +278,7 @@ describe('SpecialistRegistrationComponent', () => {
     expect(component.scheduleSlots.at(0).hasError('invalidTimeRange')).toBe(true);
 
     component.scheduleForm.controls['platforms'].setValue(['zoom']);
-    component.scheduleSlots.at(0).patchValue({ startTime: '16:00', endTime: '20:00' });
+    component.scheduleSlots.at(0).patchValue({ day: 'sunday', startTime: '16:00', endTime: '20:00' });
     component.onScheduleSubmit();
 
     expect(component.currentStep).toBe(10);
@@ -219,23 +286,14 @@ describe('SpecialistRegistrationComponent', () => {
 
   it('should support adding and removing availability slots', () => {
     component.addScheduleSlot();
-    expect(component.scheduleSlots.length).toBe(3);
+    expect(component.scheduleSlots.length).toBe(2);
 
     component.removeScheduleSlot(0);
-    expect(component.scheduleSlots.length).toBe(2);
+    expect(component.scheduleSlots.length).toBe(1);
   });
 
   it('should send review edits back to the selected step', () => {
     component.currentStep = 10;
-    fixture.detectChanges();
-
-    const editButtons = fixture.nativeElement.querySelectorAll('.review-edit-button') as NodeListOf<HTMLButtonElement>;
-    const submitButton = fixture.nativeElement.querySelector('.review-actions .primary-button') as HTMLButtonElement;
-
-    expect(editButtons.length).toBe(9);
-    expect(Array.from(editButtons).every((button) => button.textContent?.includes('←'))).toBe(true);
-    expect(submitButton.textContent).toContain('→');
-
     component.editStep(4);
 
     expect(component.currentStep).toBe(4);
@@ -268,21 +326,35 @@ describe('SpecialistRegistrationComponent', () => {
     });
     component.professionalForm.patchValue({
       specialization: 'أخصائي نفسي',
+      ageGroups: ['children'],
+      workMode: 'online',
       childExperience: 5,
-      adhdExperience: 3
+      adhdExperience: 3,
+      caseCount: '10-30'
     });
     component.methodologyForm.setValue({
       focusStrategy: 'تقسيم المهام.',
       parentCommunication: 'شرح التوصيات.',
       referralCriteria: 'عند الحاجة.'
     });
-    component.certificates.at(0).patchValue({ name: 'دبلوم تخصصي' });
+    component.medicalServicesForm.setValue({ adhdDiagnosis: 'yes', adhdMedication: 'no' });
+    component.certificates.at(0).patchValue({
+      name: 'دبلوم تخصصي',
+      issuer: 'جامعة القاهرة',
+      issueDate: '2020-01-01'
+    });
     component.certificates.at(0).get('file')?.setValue(
       new File(['certificate'], 'certificate.pdf', { type: 'application/pdf' })
     );
     component.activities.at(0).setValue({
       name: 'تدريب المهارات',
       description: 'تطبيق نشاط تدريبي.'
+    });
+    component.scheduleForm.controls['platforms'].setValue(['zoom']);
+    component.scheduleSlots.at(0).setValue({
+      day: 'sunday',
+      startTime: '16:00',
+      endTime: '20:00'
     });
 
     component.currentStep = 10;

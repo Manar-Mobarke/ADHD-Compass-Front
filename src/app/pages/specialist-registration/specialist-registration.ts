@@ -6,9 +6,74 @@ import {
   FormGroup,
   ReactiveFormsModule,
   ValidationErrors,
+  ValidatorFn,
   Validators
 } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+
+function nonWhitespaceText(control: AbstractControl): ValidationErrors | null {
+  return typeof control.value === 'string' && control.value.trim().length > 0
+    ? null
+    : { required: true };
+}
+
+function minimumTrimmedLength(minimum: number): ValidatorFn {
+  return (control) =>
+    typeof control.value === 'string' && control.value.trim().length >= minimum
+      ? null
+      : { minlength: { requiredLength: minimum, actualLength: String(control.value ?? '').trim().length } };
+}
+
+function allowedValue(values: readonly string[]): ValidatorFn {
+  return (control) => values.includes(control.value) ? null : { invalidOption: true };
+}
+
+function allowedValues(values: readonly string[]): ValidatorFn {
+  return (control) =>
+    Array.isArray(control.value)
+      && control.value.length > 0
+      && control.value.every((value: unknown) => typeof value === 'string' && values.includes(value))
+      ? null
+      : { invalidSelection: true };
+}
+
+function wholeNumber(control: AbstractControl): ValidationErrors | null {
+  if (control.value === null || control.value === '') {
+    return null;
+  }
+
+  const value = Number(control.value);
+  return Number.isInteger(value) ? null : { integer: true };
+}
+
+function validNonFutureDate(control: AbstractControl): ValidationErrors | null {
+  const value = control.value;
+  if (typeof value !== 'string' || value.length === 0) {
+    return null;
+  }
+
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) {
+    return { invalidDate: true };
+  }
+
+  const [, yearText, monthText, dayText] = match;
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  const date = new Date(year, month - 1, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+    return { invalidDate: true };
+  }
+
+  const today = new Date();
+  const todayString = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, '0'),
+    String(today.getDate()).padStart(2, '0')
+  ].join('-');
+  return value > todayString ? { futureDate: true } : null;
+}
 
 @Component({
   selector: 'app-specialist-registration',
@@ -47,13 +112,13 @@ export class SpecialistRegistrationComponent {
   readonly activitiesForm: FormGroup;
   readonly scheduleForm: FormGroup;
 
-  constructor(private fb: FormBuilder) {
+  constructor(private fb: FormBuilder, route: ActivatedRoute) {
     this.personalForm = this.fb.group({
-      fullName: ['', [Validators.required, Validators.minLength(3)]],
+      fullName: ['', [Validators.required, nonWhitespaceText, minimumTrimmedLength(3)]],
       email: ['', [Validators.required, Validators.email]],
       phone: ['', [Validators.required, Validators.pattern(/^01[0125][0-9]{8}$/)]],
-      birthDate: ['', Validators.required],
-      gender: ['', Validators.required]
+      birthDate: ['', [Validators.required, validNonFutureDate]],
+      gender: ['', [Validators.required, allowedValue(['female', 'male'])]]
     });
 
     this.accountForm = this.fb.group(
@@ -65,29 +130,29 @@ export class SpecialistRegistrationComponent {
     );
 
     this.educationForm = this.fb.group({
-      university: ['', Validators.required],
-      graduationYear: ['', [Validators.required, Validators.min(1960), Validators.max(new Date().getFullYear())]],
-      address: ['', Validators.required]
+      university: ['', [Validators.required, nonWhitespaceText]],
+      graduationYear: ['', [Validators.required, wholeNumber, Validators.min(1960), Validators.max(new Date().getFullYear())]],
+      address: ['', [Validators.required, nonWhitespaceText]]
     });
 
     this.professionalForm = this.fb.group({
-      specialization: ['', Validators.required],
-      ageGroups: this.fb.nonNullable.control<string[]>(['children'], this.atLeastOneSelection),
-      workMode: ['online', Validators.required],
-      childExperience: ['', [Validators.required, Validators.min(0)]],
-      adhdExperience: ['', [Validators.required, Validators.min(0)]],
-      caseCount: ['10-30', Validators.required]
+      specialization: ['', [Validators.required, nonWhitespaceText]],
+      ageGroups: this.fb.nonNullable.control<string[]>([], allowedValues(['children', 'adolescents', 'adults'])),
+      workMode: ['', [Validators.required, allowedValue(['online', 'in-person', 'both'])]],
+      childExperience: ['', [Validators.required, wholeNumber, Validators.min(0)]],
+      adhdExperience: ['', [Validators.required, wholeNumber, Validators.min(0)]],
+      caseCount: ['', [Validators.required, allowedValue(['less-than-10', '10-30', '30-50', 'more-than-50'])]]
     });
 
     this.methodologyForm = this.fb.group({
-      focusStrategy: ['', Validators.required],
-      parentCommunication: ['', Validators.required],
-      referralCriteria: ['', Validators.required]
+      focusStrategy: ['', [Validators.required, nonWhitespaceText]],
+      parentCommunication: ['', [Validators.required, nonWhitespaceText]],
+      referralCriteria: ['', [Validators.required, nonWhitespaceText]]
     });
 
     this.medicalServicesForm = this.fb.group({
-      adhdDiagnosis: ['yes', Validators.required],
-      adhdMedication: ['no', Validators.required]
+      adhdDiagnosis: ['', [Validators.required, allowedValue(['yes', 'no'])]],
+      adhdMedication: ['', [Validators.required, allowedValue(['yes', 'no'])]]
     });
 
     this.certificatesForm = this.fb.group({
@@ -99,12 +164,14 @@ export class SpecialistRegistrationComponent {
     });
 
     this.scheduleForm = this.fb.group({
-      platforms: this.fb.nonNullable.control<string[]>(['zoom', 'google-meet'], this.atLeastOneSelection),
-      slots: this.fb.array([
-        this.createScheduleSlot('sunday', '16:00', '20:00'),
-        this.createScheduleSlot('tuesday', '17:00', '21:00')
-      ], Validators.required)
+      platforms: this.fb.nonNullable.control<string[]>([], allowedValues(['zoom', 'google-meet', 'microsoft-teams', 'other'])),
+      slots: this.fb.array([this.createScheduleSlot()], Validators.required)
     });
+
+    const requestedStep = Number(route.snapshot.queryParamMap.get('step'));
+    if (Number.isInteger(requestedStep) && requestedStep >= 1 && requestedStep <= this.totalSteps) {
+      this.currentStep = requestedStep;
+    }
   }
 
   get f() {
@@ -189,12 +256,6 @@ export class SpecialistRegistrationComponent {
       : null;
   }
 
-  private atLeastOneSelection(control: AbstractControl) {
-    return Array.isArray(control.value) && control.value.length > 0
-      ? null
-      : { required: true };
-  }
-
   private certificateFileValidator(control: AbstractControl): ValidationErrors | null {
     const file = control.value as File | null;
     if (!file) {
@@ -211,17 +272,17 @@ export class SpecialistRegistrationComponent {
 
   private createCertificateGroup(): FormGroup {
     return this.fb.group({
-      name: ['', Validators.required],
-      issuer: [''],
-      issueDate: [''],
+      name: ['', [Validators.required, nonWhitespaceText]],
+      issuer: ['', [Validators.required, nonWhitespaceText]],
+      issueDate: ['', Validators.required],
       file: [null, this.certificateFileValidator.bind(this)]
     });
   }
 
   private createActivityGroup(): FormGroup {
     return this.fb.group({
-      name: ['', Validators.required],
-      description: ['', Validators.required]
+      name: ['', [Validators.required, nonWhitespaceText]],
+      description: ['', [Validators.required, nonWhitespaceText]]
     });
   }
 

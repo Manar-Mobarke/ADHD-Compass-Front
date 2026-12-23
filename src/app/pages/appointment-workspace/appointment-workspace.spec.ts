@@ -71,6 +71,24 @@ describe('AppointmentWorkspaceComponent', () => {
     });
   });
 
+  it('should navigate to a dedicated full-history route', () => {
+    localStorage.setItem('adhd_specialist_appointments', JSON.stringify([appointment]));
+    fixture = TestBed.createComponent(AppointmentWorkspaceComponent);
+
+    fixture.componentInstance.viewAllHistory();
+
+    expect(routerMock.navigate).toHaveBeenCalledWith(
+      ['/patient-history', appointment.id],
+      { state: { appointment } }
+    );
+  });
+
+  it('should label a report with no saved draft as not started', () => {
+    fixture = TestBed.createComponent(AppointmentWorkspaceComponent);
+
+    expect(fixture.componentInstance.reportStatusLabel(appointment)).toBe('لم يبدأ');
+  });
+
   it('should finish a running session and return to the dashboard', () => {
     routeMock.snapshot.data.workspaceView = 'session';
     localStorage.setItem('adhd_specialist_appointments', JSON.stringify([appointment]));
