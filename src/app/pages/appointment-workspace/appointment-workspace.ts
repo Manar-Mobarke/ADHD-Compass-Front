@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SpecialistSidebarComponent } from '../../components/specialist-sidebar/specialist-sidebar';
 import type { SpecialistSidebarSection } from '../../components/specialist-sidebar/specialist-sidebar';
+import { ReportSessionStore } from '../../services/report-session-store';
 import type { Appointment } from '../specialist-dashboard/specialist-dashboard';
 
 type WorkspaceView = 'patient-case' | 'session';
@@ -16,17 +17,13 @@ type WorkspaceView = 'patient-case' | 'session';
 export class AppointmentWorkspaceComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly reportSessionStore = inject(ReportSessionStore);
 
   readonly view = this.route.snapshot.data['workspaceView'] as WorkspaceView;
   readonly appointment = signal<Appointment | null>(null);
   readonly errorMessage = signal('');
   readonly isLoading = signal(true);
   readonly patientAppointments = signal<Appointment[]>([]);
-  readonly reportDialogOpen = signal(false);
-  readonly reportTarget = signal<Appointment | null>(null);
-  readonly reportDraft = signal('');
-  readonly familyDraft = signal('');
-  readonly reportReadOnly = signal(false);
 
   constructor() {
     this.loadAppointment();
@@ -173,61 +170,31 @@ export class AppointmentWorkspaceComponent {
   }
 
   openReportEditor(target: Appointment): void {
-    if (target.status !== 'completed') return;
-    const parts = (target.reportText ?? '').split('\n\n--- الأسرة / الأهل ---\n');
-    this.reportTarget.set(target);
-    this.reportDraft.set(parts[0] ?? '');
-    this.familyDraft.set(parts[1] ?? '');
-    this.reportReadOnly.set(false);
-    this.reportDialogOpen.set(true);
+    if (target.status !== 'completed' || target.reportStatus === 'completed') {
+      this.errorMessage.set('لا يمكن كتابة تقرير لهذه الجلسة حسب حالتها الحالية.');
+      return;
+    }
+    const appointment = this.reportSessionStore.apply(target);
+    const mode = appointment.reportStatus === 'draft' ? 'edit' : 'create';
+    this.openReportPage(appointment, mode);
   }
 
   viewReport(target: Appointment): void {
-    if (target.reportStatus !== 'completed') return;
-    const parts = (target.reportText ?? '').split('\n\n--- الأسرة / الأهل ---\n');
-    this.reportTarget.set(target);
-    this.reportDraft.set(parts[0] ?? '');
-    this.familyDraft.set(parts[1] ?? '');
-    this.reportReadOnly.set(true);
-    this.reportDialogOpen.set(true);
-  }
-
-  closeReportDialog(): void {
-    this.reportDialogOpen.set(false);
-    this.reportTarget.set(null);
-    this.reportReadOnly.set(false);
-  }
-
-  saveReport(completed: boolean): void {
-    const target = this.reportTarget();
-    const child = this.reportDraft().trim();
-    const family = this.familyDraft().trim();
-    if (!target || (!child && !family)) {
-      this.errorMessage.set('يرجى كتابة محتوى التقرير قبل الحفظ.');
+    if (target.reportStatus !== 'completed' || !target.reportText) {
+      this.errorMessage.set('لا يوجد تقرير مكتمل لعرضه.');
       return;
     }
+    this.openReportPage(this.reportSessionStore.apply(target), 'view');
+  }
 
-    const reportText = child && family
-      ? `${child}\n\n--- الأسرة / الأهل ---\n${family}`
-      : child || family;
-
-    try {
-      const parsed = this.readSavedAppointments();
-      const updated = parsed.map((item) =>
-        item.id === target.id
-          ? { ...item, reportStatus: (completed ? 'completed' : 'draft') as Appointment['reportStatus'], reportText }
-          : item
-      );
-      localStorage.setItem('adhd_specialist_appointments', JSON.stringify(updated));
-      this.patientAppointments.set(updated);
-
-      const updatedTarget = updated.find((item) => item.id === target.id) ?? null;
-      this.appointment.set(updatedTarget?.id === this.appointment()?.id ? updatedTarget : this.appointment());
-      this.errorMessage.set(completed ? 'تم اعتماد التقرير بنجاح.' : 'تم حفظ التقرير كمسودة.');
-      this.closeReportDialog();
-    } catch {
-      this.errorMessage.set('تعذر حفظ التقرير. تحقق من مساحة التخزين وأعد المحاولة.');
-    }
+  private openReportPage(appointment: Appointment, mode: 'create' | 'edit' | 'view'): void {
+    this.reportSessionStore.remember(appointment);
+    void this.router.navigate(['/report', appointment.id, mode], { state: { appointment } }).then(
+      (navigated) => {
+        if (!navigated) this.errorMessage.set('تعذر فتح صفحة التقرير.');
+      },
+      () => this.errorMessage.set('تعذر فتح صفحة التقرير.')
+    );
   }
 
   private loadAppointment(): void {
@@ -248,7 +215,7 @@ export class AppointmentWorkspaceComponent {
         const combined = saved.some((item) => item.id === navigationAppointment.id)
           ? saved
           : [navigationAppointment, ...saved];
-        this.patientAppointments.set(combined);
+        this.patientAppointments.set(this.reportSessionStore.applyMany(combined));
       } catch {
         this.patientAppointments.set([navigationAppointment]);
       }
@@ -258,7 +225,7 @@ export class AppointmentWorkspaceComponent {
 
     try {
       const parsed = this.readSavedAppointments();
-      this.patientAppointments.set(parsed);
+      this.patientAppointments.set(this.reportSessionStore.applyMany(parsed));
 
       const foundAppointment = parsed.find(
         (item) => item.id === appointmentId

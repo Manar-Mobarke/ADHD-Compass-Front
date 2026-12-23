@@ -75,6 +75,10 @@ describe('Navbar', () => {
     await router.navigateByUrl('/session/501');
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('header')).toBeNull();
+
+    await router.navigateByUrl('/report/501/create');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('header')).toBeNull();
   });
 
   it('should link the register action to registration type selection on desktop and mobile', async () => {

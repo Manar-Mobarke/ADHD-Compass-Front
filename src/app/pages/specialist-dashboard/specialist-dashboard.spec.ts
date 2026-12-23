@@ -394,42 +394,25 @@ describe('SpecialistDashboardComponent', () => {
     expect(component.updateNotice()).toContain('لا يمكن إلغاء جلسة مكتملة');
   });
 
-  it('should complete and display a report once for a completed session', () => {
+  it('should open the matching report page for creating, editing, and viewing reports', () => {
     const completed = component.appointments().find((appointment) => appointment.status === 'completed' && appointment.reportStatus !== 'completed')!;
     const navigateSpy = vi.spyOn(router, 'navigate');
-    component.openSessionDetails(completed);
-    fixture.detectChanges();
+    component.openReportEditor(completed);
+    expect(navigateSpy).toHaveBeenLastCalledWith(['/report', completed.id, 'create'], {
+      state: { appointment: completed }
+    });
 
-    const reportButton = Array.from(
-      fixture.nativeElement.querySelectorAll('.session-primary-button') as NodeListOf<HTMLButtonElement>
-    ).find((button) => button.textContent?.includes('كتابة التقرير')) as HTMLButtonElement;
-    expect(reportButton).toBeTruthy();
-    reportButton.click();
-    fixture.detectChanges();
+    const draft = component.appointments().find((appointment) => appointment.reportStatus === 'draft')!;
+    component.openReportEditor(draft);
+    expect(navigateSpy).toHaveBeenLastCalledWith(['/report', draft.id, 'edit'], {
+      state: { appointment: draft }
+    });
 
-    expect(component.dialogView()).toBe('report-editor');
-    expect(component.selectedAppointment()?.id).toBe(completed.id);
-    expect(fixture.nativeElement.querySelector('[role="dialog"]')!.getAttribute('aria-labelledby'))
-      .toBe('report-editor-title');
-    expect(navigateSpy).not.toHaveBeenCalled();
-
-    component.reportDraft.set('ملخص الجلسة وخطة المتابعة.');
-
-    component.saveReport({ preventDefault: () => {} } as unknown as Event);
-
-    const updated = component.appointments().find((appointment) => appointment.id === completed.id);
-    expect(updated?.reportStatus).toBe('completed');
-    expect(updated?.reportText).toBe('ملخص الجلسة وخطة المتابعة.');
-    expect(component.dialogView()).toBe('report-view');
-    const storedAppointments = typeof localStorage === 'undefined'
-      ? '[]'
-      : localStorage.getItem('adhd_specialist_appointments') ?? '[]';
-    const persistedAppointments = JSON.parse(storedAppointments) as Array<{ reportText?: string }>;
-    expect(persistedAppointments.find((appointment) => appointment.reportText)).toBeUndefined();
-
-    component.dialogView.set('session-details');
-    component.openReportEditor();
-    expect(component.dialogView()).toBe('session-details');
+    const reported = component.appointments().find((appointment) => appointment.reportStatus === 'completed')!;
+    component.openReportView(reported);
+    expect(navigateSpy).toHaveBeenLastCalledWith(['/report', reported.id, 'view'], {
+      state: { appointment: reported }
+    });
   });
 
   it('should redirect incomplete profiles to the missing registration step', () => {

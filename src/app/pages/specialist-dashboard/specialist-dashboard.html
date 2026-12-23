@@ -263,11 +263,9 @@
 @if (dialogView(); as activeDialog) {
 <div class="modal-backdrop" (click)="closeDialog()">
   <section class="schedule-dialog" [class.wide-dialog]="activeDialog === 'manage'"
-    [class.session-dialog]="activeDialog === 'session-details' || activeDialog === 'cancel-confirmation' || activeDialog === 'delete-appointment-confirmation' || activeDialog === 'report-editor' || activeDialog === 'report-view' || activeDialog === 'delete-period-confirmation' || activeDialog === 'booked-period-alert'"
+    [class.session-dialog]="activeDialog === 'session-details' || activeDialog === 'cancel-confirmation' || activeDialog === 'delete-appointment-confirmation' || activeDialog === 'delete-period-confirmation' || activeDialog === 'booked-period-alert'"
     role="dialog" aria-modal="true"
-    [attr.aria-labelledby]="activeDialog === 'session-details' ? 'session-details-title'
-      : activeDialog === 'report-editor' ? 'report-editor-title'
-      : activeDialog === 'report-view' ? 'report-view-title' : null"
+    [attr.aria-labelledby]="activeDialog === 'session-details' ? 'session-details-title' : null"
     (click)="$event.stopPropagation()">
     @if (activeDialog === 'session-details' && selectedAppointment(); as session) {
     <header class="dialog-header session-header">
@@ -420,105 +418,6 @@
         <button type="button" class="secondary-button" (click)="dialogView.set('appointment')">تراجع</button>
         <button type="button" class="danger-button" (click)="confirmDeleteAppointment()">حذف الموعد</button>
       </div>
-    </div>
-    }
-
-    @else if (activeDialog === 'report-editor' && selectedAppointment(); as session) {
-    <header class="dialog-header">
-      <div>
-        <h2 id="report-editor-title">{{ session.reportStatus === 'draft' ? 'استكمال التقرير' : 'كتابة التقرير' }}</h2>
-        <p>
-          {{ session.patientName }}
-          @if (session.patientAge) { · {{ session.patientAge }} سنوات }
-          · {{ formattedSessionDate(session) }}
-          @if (session.isDiagnosed) {
-          <span class="diagnosed-pill">مُشخص</span>
-          }
-        </p>
-      </div>
-      <button type="button" class="dialog-close-icon" aria-label="إغلاق" (click)="closeDialog()">
-        <span class="material-symbols-outlined" aria-hidden="true">close</span>
-      </button>
-    </header>
-    <form class="dialog-content report-content" (submit)="saveReport($event)">
-      <div class="report-section-card">
-        <label class="field-label" for="session-report">الطفل / المراهق</label>
-        <div class="report-editor-box">
-          <textarea id="session-report" class="textarea-input report-textarea" rows="5"
-            [class.is-bold]="reportChildBold()" [attr.dir]="reportTextDir()"
-            [value]="reportDraft()" (input)="reportDraft.set($any($event.target).value)"
-            placeholder="اكتب الملاحظات السريرية المباشرة حول المهارات، الفترات، مستوى الانتباه، والتفاعل خلال الجلسة..."
-            required></textarea>
-          <div class="editor-toolbar" role="toolbar" aria-label="أدوات تنسيق النص">
-            <button type="button" class="toolbar-btn" [class.active-tool]="reportChildBold()"
-              aria-label="عريض" title="عريض" data-tooltip="عريض"
-              (click)="applyReportFormat('child', 'bold')"><b>B</b></button>
-            <button type="button" class="toolbar-btn" aria-label="قائمة نقطية" title="قائمة نقطية"
-              data-tooltip="قائمة نقطية" (click)="applyReportFormat('child', 'list')">
-              <span class="material-symbols-outlined" aria-hidden="true">format_list_bulleted</span>
-            </button>
-            <button type="button" class="toolbar-btn" aria-label="محاذاة واتجاه النص" title="محاذاة واتجاه النص"
-              data-tooltip="محاذاة واتجاه النص" (click)="applyReportFormat('child', 'align')">
-              <span class="material-symbols-outlined" aria-hidden="true">format_align_right</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div class="report-section-card">
-        <label class="field-label" for="session-report-family">الأسرة / الأهل</label>
-        <div class="report-editor-box">
-          <textarea id="session-report-family" class="textarea-input report-textarea" rows="4"
-            [class.is-bold]="reportFamilyBold()" [attr.dir]="reportTextDir()"
-            [value]="reportFamilyDraft()" (input)="reportFamilyDraft.set($any($event.target).value)"
-            placeholder="اكتب ملاحظات الأسرة، التحديات اليومية في المنزل أو المدرسة، والتوصيات الموجهة للأهل..."></textarea>
-          <div class="editor-toolbar" role="toolbar" aria-label="أدوات تنسيق النص">
-            <button type="button" class="toolbar-btn" [class.active-tool]="reportFamilyBold()"
-              aria-label="عريض" title="عريض" data-tooltip="عريض"
-              (click)="applyReportFormat('family', 'bold')"><b>B</b></button>
-            <button type="button" class="toolbar-btn" aria-label="قائمة نقطية" title="قائمة نقطية"
-              data-tooltip="قائمة نقطية" (click)="applyReportFormat('family', 'list')">
-              <span class="material-symbols-outlined" aria-hidden="true">format_list_bulleted</span>
-            </button>
-            <button type="button" class="toolbar-btn" aria-label="محاذاة واتجاه النص" title="محاذاة واتجاه النص"
-              data-tooltip="محاذاة واتجاه النص" (click)="applyReportFormat('family', 'align')">
-              <span class="material-symbols-outlined" aria-hidden="true">format_align_right</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      @if (sessionActionNotice()) {
-      <p class="form-error" role="alert">{{ sessionActionNotice() }}</p>
-      }
-      <footer class="dialog-footer report-footer">
-        <button type="button" class="secondary-button" (click)="saveReportDraft()">حفظ كمسودة</button>
-        <button type="submit" class="primary-button">اعتماد التقرير</button>
-      </footer>
-    </form>
-    }
-
-    @else if (activeDialog === 'report-view' && selectedAppointment(); as session) {
-    <header class="dialog-header">
-      <div>
-        <h2 id="report-view-title">عرض التقرير</h2>
-        <p>
-          {{ session.patientName }} · {{ formattedSessionDate(session) }}
-          @if (session.isDiagnosed) {
-          <span class="diagnosed-pill">مُشخص</span>
-          }
-        </p>
-      </div>
-      <button type="button" class="dialog-close-icon" aria-label="إغلاق" (click)="closeDialog()">
-        <span class="material-symbols-outlined" aria-hidden="true">close</span>
-      </button>
-    </header>
-    <div class="dialog-content report-view-content">
-      <p>{{ session.reportText }}</p>
-      <small class="report-privacy-note">التقرير متاح خلال الجلسة الحالية فقط؛ لا يتوفر حالياً حفظ آمن أو مزامنة مع
-        الخادم.</small>
-      <button type="button" class="secondary-button" (click)="dialogView.set('session-details')">العودة إلى تفاصيل
-        الجلسة</button>
     </div>
     }
 

@@ -1,0 +1,103 @@
+<div class="report-shell" dir="rtl" lang="ar">
+  <main class="report-main">
+    @if (isLoading()) {
+      <p class="loading-state" role="status">جارٍ تحميل التقرير...</p>
+    } @else if (errorMessage() && !appointment()) {
+      <section class="error-state" role="alert">
+        <p>{{ errorMessage() }}</p>
+        <button type="button" class="secondary-button" (click)="returnToSessions()">العودة إلى الجلسات</button>
+      </section>
+    } @else if (appointment(); as session) {
+      <header class="report-header">
+        <div>
+          <button type="button" class="back-link" (click)="returnToSessions()">
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+            العودة
+          </button>
+          <h1>{{ pageTitle }}</h1>
+          <p>جلسة تقييم</p>
+        </div>
+        @if (session.isDiagnosed) {
+          <span class="diagnosed-badge">
+            <span class="material-symbols-outlined" aria-hidden="true">verified</span>
+            مُشخص
+          </span>
+        }
+      </header>
+
+      <section class="session-summary" aria-label="معلومات الجلسة">
+        <strong>{{ session.patientName }}</strong>
+        @if (session.patientAge) { <span>{{ session.patientAge }} سنوات</span> }
+        <span>{{ formattedDate(session.dateStr) }}</span>
+        <span>{{ formatTime(session.startTime) }} - {{ formatTime(session.endTime) }}</span>
+        <span>{{ sessionDurationLabel(session) }}</span>
+      </section>
+
+      @if (errorMessage()) {
+        <p class="report-feedback" role="status">{{ errorMessage() }}</p>
+      }
+
+      <section class="report-card">
+        <label for="child-report">الطفل / المراهق</label>
+        @if (isReadOnly) {
+          <p class="report-copy" dir="auto">{{ reportDraft() || 'لا توجد ملاحظات مسجلة.' }}</p>
+        } @else {
+          <div class="editor-box">
+            <textarea id="child-report" rows="5" [value]="reportDraft()"
+              [class.is-bold]="childBold()" [attr.dir]="reportTextDir()"
+              (input)="reportDraft.set($any($event.target).value)"
+              placeholder="اكتب الملاحظات السريرية المباشرة حول الجلسة..."></textarea>
+            <div class="editor-toolbar" role="toolbar" aria-label="أدوات تنسيق النص">
+              <button type="button" class="toolbar-btn" [class.active-tool]="childBold()"
+                aria-label="عريض" title="عريض" (click)="applyFormat('child', 'bold')"><b>B</b></button>
+              <button type="button" class="toolbar-btn" aria-label="قائمة نقطية" title="قائمة نقطية"
+                (click)="applyFormat('child', 'list')">
+                <span class="material-symbols-outlined" aria-hidden="true">format_list_bulleted</span>
+              </button>
+              <button type="button" class="toolbar-btn" aria-label="اتجاه النص" title="اتجاه النص"
+                (click)="applyFormat('child', 'align')">
+                <span class="material-symbols-outlined" aria-hidden="true">format_align_right</span>
+              </button>
+            </div>
+          </div>
+        }
+      </section>
+
+      <section class="report-card">
+        <label for="family-report">الأسرة / الأهل</label>
+        @if (isReadOnly) {
+          <p class="report-copy" dir="auto">{{ familyDraft() || 'لا توجد ملاحظات مسجلة.' }}</p>
+        } @else {
+          <div class="editor-box">
+            <textarea id="family-report" rows="4" [value]="familyDraft()"
+              [class.is-bold]="familyBold()" [attr.dir]="reportTextDir()"
+              (input)="familyDraft.set($any($event.target).value)"
+              placeholder="اكتب ملاحظات الأسرة والتوصيات الموجهة للأهل..."></textarea>
+            <div class="editor-toolbar" role="toolbar" aria-label="أدوات تنسيق النص">
+              <button type="button" class="toolbar-btn" [class.active-tool]="familyBold()"
+                aria-label="عريض" title="عريض" (click)="applyFormat('family', 'bold')"><b>B</b></button>
+              <button type="button" class="toolbar-btn" aria-label="قائمة نقطية" title="قائمة نقطية"
+                (click)="applyFormat('family', 'list')">
+                <span class="material-symbols-outlined" aria-hidden="true">format_list_bulleted</span>
+              </button>
+              <button type="button" class="toolbar-btn" aria-label="اتجاه النص" title="اتجاه النص"
+                (click)="applyFormat('family', 'align')">
+                <span class="material-symbols-outlined" aria-hidden="true">format_align_right</span>
+              </button>
+            </div>
+          </div>
+        }
+      </section>
+
+      @if (!isReadOnly) {
+        <footer class="report-actions">
+          <button type="button" class="secondary-button" (click)="saveReport(false)">حفظ كمسودة</button>
+          <button type="button" class="primary-button" (click)="saveReport(true)">اعتماد التقرير</button>
+        </footer>
+      }
+    }
+  </main>
+
+  <app-specialist-sidebar [activeSection]="'sessions'"
+    (sectionSelected)="navigateFromSidebar($event)" (profileSelected)="openSpecialistProfile()" />
+</div>

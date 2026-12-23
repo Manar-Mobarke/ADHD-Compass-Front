@@ -21,6 +21,13 @@ export const routes: Routes = [
       )
   },
   {
+    path: 'report/:appointmentId/:mode',
+    loadComponent: () =>
+      import('./pages/report-workspace/report-workspace').then(
+        (module) => module.ReportWorkspaceComponent
+      )
+  },
+  {
     path: 'patient-case/:appointmentId',
     loadComponent: () =>
       import('./pages/appointment-workspace/appointment-workspace').then(

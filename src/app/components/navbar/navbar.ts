@@ -34,6 +34,7 @@ export class Navbar {
     this.currentPath() === '/specialist-dashboard'
       || this.currentPath().startsWith('/patient-case/')
       || this.currentPath().startsWith('/session/')
+      || this.currentPath().startsWith('/report/')
   );
   isLoginRoute = computed(() => this.currentPath() === '/login');
   isSpecialistRegistration = computed(() => this.currentPath() === '/specialist-register');

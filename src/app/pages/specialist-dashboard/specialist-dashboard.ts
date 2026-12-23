@@ -2,6 +2,7 @@ import { Component, computed, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { SpecialistSidebarComponent } from '../../components/specialist-sidebar/specialist-sidebar';
+import { ReportSessionStore } from '../../services/report-session-store';
 
 export type DayKey = 'saturday' | 'sunday' | 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday';
 export type PeriodStatus = 'available' | 'closed';
@@ -125,7 +126,7 @@ export class SpecialistDashboardComponent implements OnInit {
   readonly reportFilter = signal<ReportFilter>('all');
   readonly dialogView = signal<
     'manage' | 'add-period' | 'apply-schedule' | 'appointment' | 'session-details' |
-    'cancel-confirmation' | 'delete-appointment-confirmation' | 'report-editor' | 'report-view' |
+    'cancel-confirmation' | 'delete-appointment-confirmation' |
     'delete-period-confirmation' | 'booked-period-alert' | null
   >(null);
   readonly viewMode = signal<'daily' | 'weekly'>('weekly');
@@ -147,11 +148,6 @@ export class SpecialistDashboardComponent implements OnInit {
   readonly sessionActionNotice = signal('');
   readonly cancellationError = signal('');
   readonly selectedAppointmentId = signal<number | null>(null);
-  readonly reportDraft = signal('');
-  readonly reportFamilyDraft = signal('');
-  readonly reportTextDir = signal<'rtl' | 'ltr'>('rtl');
-  readonly reportChildBold = signal(false);
-  readonly reportFamilyBold = signal(false);
   readonly deletePeriodTarget = signal<{ day: DayKey; period: WorkPeriod } | null>(null);
   readonly bookedPeriodAction = signal<{
     mode: 'edit' | 'delete';
@@ -442,14 +438,22 @@ export class SpecialistDashboardComponent implements OnInit {
   // Base calendar: week 0 = the Saturday of the current real week
   private readonly getTodaySaturday = (): Date => getWeekStartSaturday();
 
-  constructor(private router: Router) {}
+  constructor(
+    private router: Router,
+    private readonly reportSessionStore: ReportSessionStore
+  ) {}
 
   ngOnInit(): void {
     const activeSection = this.router.getCurrentNavigation()?.extras.state?.['activeSection'];
     if (activeSection === 'calendar' || activeSection === 'sessions') {
       this.activeSection.set(activeSection);
     }
-    this.loadPersistedData();
+    const seededAppointments = this.appointments();
+    const hasSavedAppointments = this.loadPersistedData();
+    if (!hasSavedAppointments) {
+      this.reportSessionStore.rememberMany(seededAppointments);
+    }
+    this.appointments.set(this.reportSessionStore.applyMany(this.appointments()));
     this.activateMaturedSchedule();
   }
 
@@ -1052,84 +1056,15 @@ export class SpecialistDashboardComponent implements OnInit {
       this.sessionActionNotice.set('لا يمكن إنشاء تقرير لهذه الجلسة أو أن التقرير مكتمل بالفعل.');
       return;
     }
-    const parts = (appointment.reportText ?? '').split('\n\n--- الأسرة / الأهل ---\n');
-    this.reportDraft.set(parts[0] ?? '');
-    this.reportFamilyDraft.set(parts[1] ?? '');
     this.sessionActionNotice.set('');
-    this.dialogView.set('report-editor');
-  }
-
-  applyReportFormat(section: 'child' | 'family', action: 'bold' | 'list' | 'align'): void {
-    if (action === 'align') {
-      this.reportTextDir.update((dir) => (dir === 'rtl' ? 'ltr' : 'rtl'));
-      return;
-    }
-    if (action === 'bold') {
-      if (section === 'child') {
-        this.reportChildBold.update((v) => !v);
-      } else {
-        this.reportFamilyBold.update((v) => !v);
-      }
-      return;
-    }
-    const target = section === 'child' ? this.reportDraft : this.reportFamilyDraft;
-    const current = target();
-    target.set(current ? `${current}\n• ` : '• ');
-  }
-
-  private buildCombinedReportText(): string {
-    const child = this.reportDraft().trim();
-    const family = this.reportFamilyDraft().trim();
-    if (child && family) {
-      return `${child}\n\n--- الأسرة / الأهل ---\n${family}`;
-    }
-    return child || family;
-  }
-
-  saveReportDraft(): void {
-    const appointment = this.selectedAppointment();
-    const reportText = this.buildCombinedReportText();
-    if (!appointment || appointment.status !== 'completed' || appointment.reportStatus === 'completed') {
-      return;
-    }
-    if (!reportText) {
-      this.sessionActionNotice.set('يرجى كتابة محتوى التقرير قبل الحفظ كمسودة.');
-      return;
-    }
-    this.appointments.update((items) =>
-      items.map((item) =>
-        item.id === appointment.id
-          ? { ...item, reportStatus: 'draft', reportText }
-          : item
-      )
+    const mode = appointment.reportStatus === 'draft' ? 'edit' : 'create';
+    this.reportSessionStore.remember(appointment);
+    void this.router.navigate(['/report', appointment.id, mode], { state: { appointment } }).then(
+      (navigated) => {
+        if (!navigated) this.sessionActionNotice.set('تعذر فتح صفحة التقرير.');
+      },
+      () => this.sessionActionNotice.set('تعذر فتح صفحة التقرير.')
     );
-    this.updateNotice.set('تم حفظ التقرير كمسودة خلال الجلسة الحالية.');
-    this.closeDialog();
-  }
-
-  saveReport(event: Event): void {
-    event.preventDefault();
-    const appointment = this.selectedAppointment();
-    const reportText = this.buildCombinedReportText();
-    if (!appointment || appointment.status !== 'completed' || appointment.reportStatus === 'completed') {
-      this.sessionActionNotice.set('لا يمكن حفظ تقرير لهذه الجلسة حسب حالتها الحالية.');
-      return;
-    }
-    if (!reportText) {
-      this.sessionActionNotice.set('يرجى كتابة محتوى التقرير قبل الحفظ.');
-      return;
-    }
-    this.appointments.update((items) =>
-      items.map((item) =>
-        item.id === appointment.id
-          ? { ...item, reportStatus: 'completed', reportText }
-          : item
-      )
-    );
-    if (this.savePersistedData()) {
-      this.updateNotice.set('تم إكمال التقرير لهذه الجلسة. سيظل متاحاً حتى إغلاق الصفحة؛ لا يتوفر حالياً حفظ آمن عبر النظام.');
-    }
-    this.dialogView.set('report-view');
   }
 
   openReportView(targetAppointment?: Appointment): void {
@@ -1142,7 +1077,13 @@ export class SpecialistDashboardComponent implements OnInit {
       return;
     }
     this.sessionActionNotice.set('');
-    this.dialogView.set('report-view');
+    this.reportSessionStore.remember(appointment);
+    void this.router.navigate(['/report', appointment.id, 'view'], { state: { appointment } }).then(
+      (navigated) => {
+        if (!navigated) this.sessionActionNotice.set('تعذر فتح التقرير.');
+      },
+      () => this.sessionActionNotice.set('تعذر فتح التقرير.')
+    );
   }
 
   isReportPending(appointment: Appointment): boolean {
@@ -1560,11 +1501,12 @@ export class SpecialistDashboardComponent implements OnInit {
     }
   }
 
-  private loadPersistedData(): void {
+  private loadPersistedData(): boolean {
+    let hasSavedAppointments = false;
     try {
       if (typeof localStorage === 'undefined') {
         this.updateNotice.set('التخزين المحلي غير متاح؛ التغييرات في هذه الجلسة مؤقتة.');
-        return;
+        return false;
       }
       const savedDays = localStorage.getItem('adhd_specialist_work_days');
       if (savedDays) {
@@ -1602,6 +1544,7 @@ export class SpecialistDashboardComponent implements OnInit {
         const parsed = JSON.parse(savedApts) as Appointment[];
         if (Array.isArray(parsed)) {
           this.appointments.set(parsed);
+          hasSavedAppointments = true;
         }
       }
 
@@ -1615,5 +1558,6 @@ export class SpecialistDashboardComponent implements OnInit {
     } catch {
       this.updateNotice.set('تعذر قراءة البيانات المحفوظة محلياً. قد تحتاج إلى إعادة إدخال آخر التغييرات.');
     }
+    return hasSavedAppointments;
   }
 }
