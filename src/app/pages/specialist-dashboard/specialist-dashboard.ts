@@ -1,6 +1,7 @@
 import { Component, computed, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
+import { SpecialistSidebarComponent } from '../../components/specialist-sidebar/specialist-sidebar';
 
 export type DayKey = 'saturday' | 'sunday' | 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday';
 export type PeriodStatus = 'available' | 'closed';
@@ -113,7 +114,7 @@ export interface SpecialistProfileStatus {
 @Component({
   selector: 'app-specialist-dashboard',
   standalone: true,
-  imports: [RouterLink, CommonModule],
+  imports: [CommonModule, SpecialistSidebarComponent],
   templateUrl: './specialist-dashboard.html',
   styleUrl: './specialist-dashboard.css'
 })
@@ -444,6 +445,10 @@ export class SpecialistDashboardComponent implements OnInit {
   constructor(private router: Router) {}
 
   ngOnInit(): void {
+    const activeSection = this.router.getCurrentNavigation()?.extras.state?.['activeSection'];
+    if (activeSection === 'calendar' || activeSection === 'sessions') {
+      this.activeSection.set(activeSection);
+    }
     this.loadPersistedData();
     this.activateMaturedSchedule();
   }

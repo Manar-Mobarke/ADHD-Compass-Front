@@ -1,0 +1,40 @@
+:host { display: flex; flex: 0 0 288px; width: 288px; }
+.dashboard-sidebar {
+  display: flex; width: 100%; flex-direction: column; justify-content: space-between;
+  min-height: 100vh; padding: 24px 16px; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+.dashboard-brand { display: flex; align-items: center; gap: 12px; padding: 8px 12px; text-decoration: none; }
+.brand-logo, .profile-avatar-img { border-radius: 12px; object-fit: contain; background: #eff4ff; }
+.brand-text strong { display: block; color: #142a55; font-size: 18px; font-weight: 600; line-height: 22px; }
+.brand-text small { color: #4b5563; font-size: 11px; font-weight: 500; }
+.dashboard-nav { display: flex; flex-direction: column; gap: 6px; margin-top: 24px; }
+.dashboard-nav a {
+  display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px;
+  color: #40484a; font-size: 15px; font-weight: 500; text-decoration: none;
+}
+.dashboard-nav a .material-symbols-outlined { font-size: 20px; }
+.dashboard-nav a:hover:not(.current) { background: #f8f9ff; color: #142a55; }
+.dashboard-nav a.current { background: #427780; color: #fff; box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05); }
+.sidebar-profile { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 12px; background: #eff4ff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04); }
+.profile-info { flex: 1; min-width: 0; }
+.profile-info strong { display: block; color: #0b1c30; font-size: 13px; font-weight: 600; }
+.profile-info small { color: #40484a; font-size: 11px; font-weight: 600; }
+.profile-chevron { color: #40484a; font-size: 18px; }
+@media (max-width: 1100px) {
+  :host { flex-basis: 232px; width: 232px; }
+}
+@media (max-width: 680px) {
+  :host { width: 100%; flex-basis: auto; }
+  .dashboard-sidebar { width: 100%; min-height: auto; padding: 12px 14px; }
+  .dashboard-nav { flex-direction: row; overflow-x: auto; margin-top: 10px; }
+  .dashboard-nav a { flex: 0 0 auto; padding: 8px 12px; font-size: 12px; }
+  .sidebar-profile { display: none; }
+}
+@media (max-width: 900px) {
+  :host(.case-sidebar) { width: 100%; flex-basis: auto; }
+  :host(.case-sidebar) .dashboard-sidebar { min-height: auto; padding: 10px 14px; }
+  :host(.case-sidebar) .dashboard-brand,
+  :host(.case-sidebar) .sidebar-profile { display: none; }
+  :host(.case-sidebar) .dashboard-nav { flex-direction: row; overflow-x: auto; margin-top: 0; }
+  :host(.case-sidebar) .dashboard-nav a { flex: 0 0 auto; padding: 9px 12px; }
+}

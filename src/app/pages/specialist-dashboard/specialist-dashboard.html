@@ -252,46 +252,9 @@
 }
 </main>
 
-<!-- Persistent RTL Sidebar (Figma 2131:2 / 2174:163 / 2224:2) -->
-<aside class="dashboard-sidebar" aria-label="القائمة الجانبية">
-  <div>
-    <a class="dashboard-brand" routerLink="/" aria-label="ADHD Compass - الصفحة الرئيسية">
-      <img class="brand-logo" src="ADHD-Logo.png" alt="ADHD Compass" width="40" height="40" />
-      <div class="brand-text">
-        <strong>ADHD Compass</strong>
-        <small>بوابة المتخصصين</small>
-      </div>
-    </a>
-
-    <nav class="dashboard-nav" aria-label="التنقل الرئيسي">
-      <a [class.current]="activeSection() === 'calendar'"
-        [attr.aria-current]="activeSection() === 'calendar' ? 'page' : null" href="#calendar"
-        (click)="$event.preventDefault(); setSection('calendar')">
-        <span class="material-symbols-outlined" aria-hidden="true">calendar_today</span>
-        التقويم والمواعيد
-      </a>
-      <a [class.current]="activeSection() === 'sessions'"
-        [attr.aria-current]="activeSection() === 'sessions' ? 'page' : null" href="#sessions"
-        (click)="$event.preventDefault(); setSection('sessions')">
-        <span class="material-symbols-outlined" aria-hidden="true">video_chat</span>
-        الجلسات
-      </a>
-      <a href="#profile" (click)="$event.preventDefault(); navigateToIncompleteStep(1)">
-        <span class="material-symbols-outlined" aria-hidden="true">person</span>
-        الملف الشخصي
-      </a>
-    </nav>
-  </div>
-
-  <div class="sidebar-profile">
-    <img class="profile-avatar-img" src="ADHD-Logo.png" alt="" width="40" height="40" />
-    <div class="profile-info">
-      <strong>{{ profileStatus().specialistName }}</strong>
-      <small>{{ profileStatus().specialistTitle }}</small>
-    </div>
-    <span class="material-symbols-outlined profile-chevron" aria-hidden="true">keyboard_arrow_down</span>
-  </div>
-</aside>
+<app-specialist-sidebar [activeSection]="activeSection()"
+  [specialistName]="profileStatus().specialistName" [specialistTitle]="profileStatus().specialistTitle"
+  (sectionSelected)="setSection($event)" (profileSelected)="navigateToIncompleteStep(1)" />
 </div>
 
 <!-- ========================================== -->

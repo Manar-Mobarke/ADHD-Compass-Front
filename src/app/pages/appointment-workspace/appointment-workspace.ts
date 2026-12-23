@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { SpecialistSidebarComponent } from '../../components/specialist-sidebar/specialist-sidebar';
+import type { SpecialistSidebarSection } from '../../components/specialist-sidebar/specialist-sidebar';
 import type { Appointment } from '../specialist-dashboard/specialist-dashboard';
 
 type WorkspaceView = 'patient-case' | 'session';
@@ -8,7 +9,7 @@ type WorkspaceView = 'patient-case' | 'session';
 @Component({
   selector: 'app-appointment-workspace',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [SpecialistSidebarComponent],
   templateUrl: './appointment-workspace.html',
   styleUrl: './appointment-workspace.css'
 })
@@ -33,6 +34,19 @@ export class AppointmentWorkspaceComponent {
 
   get isSessionView(): boolean {
     return this.view === 'session';
+  }
+
+  navigateFromSidebar(section: SpecialistSidebarSection): void {
+    void this.router.navigate(['/specialist-dashboard'], { state: { activeSection: section } }).then(
+      (navigated) => {
+        if (!navigated) this.errorMessage.set('تعذر فتح القسم المطلوب.');
+      },
+      () => this.errorMessage.set('تعذر فتح القسم المطلوب.')
+    );
+  }
+
+  openSpecialistProfile(): void {
+    void this.router.navigate(['/specialist-register'], { queryParams: { step: 1 } });
   }
 
   formatTime(time: string): string {

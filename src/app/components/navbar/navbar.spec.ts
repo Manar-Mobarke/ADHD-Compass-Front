@@ -59,6 +59,24 @@ describe('Navbar', () => {
     expect(fixture.nativeElement.querySelector('header')).toBeNull();
   });
 
+  it('should leave specialist dashboard navigation to the specialist workspace', async () => {
+    const router = TestBed.inject(Router);
+    fixture.detectChanges();
+
+    await router.navigateByUrl('/specialist-dashboard');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('header')).toBeNull();
+
+    await router.navigateByUrl('/patient-case/501');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('header')).toBeNull();
+
+    await router.navigateByUrl('/session/501');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('header')).toBeNull();
+  });
+
   it('should link the register action to registration type selection on desktop and mobile', async () => {
     const desktopLink = fixture.nativeElement.querySelector(
       '.register-btn[href="/register"]'

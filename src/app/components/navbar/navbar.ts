@@ -30,7 +30,11 @@ export class Navbar {
     ['/register', '/self-register', '/parent-register', '/specialist-register', '/login']
       .includes(this.currentPath())
   );
-  isSpecialistDashboard = computed(() => this.currentPath() === '/specialist-dashboard');
+  isSpecialistWorkspace = computed(() =>
+    this.currentPath() === '/specialist-dashboard'
+      || this.currentPath().startsWith('/patient-case/')
+      || this.currentPath().startsWith('/session/')
+  );
   isLoginRoute = computed(() => this.currentPath() === '/login');
   isSpecialistRegistration = computed(() => this.currentPath() === '/specialist-register');
 

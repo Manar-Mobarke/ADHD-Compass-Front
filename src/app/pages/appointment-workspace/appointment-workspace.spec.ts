@@ -52,10 +52,23 @@ describe('AppointmentWorkspaceComponent', () => {
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent as string;
+    expect(fixture.nativeElement.querySelectorAll('app-specialist-sidebar')).toHaveLength(1);
+    expect(fixture.nativeElement.querySelector('.dashboard-sidebar')).not.toBeNull();
     expect(text).toContain(appointment.patientName);
     expect(text).toContain('9 سنوات');
     expect(text).toContain('ملف الحالة');
     expect(text).toContain('متابعة دورية');
+  });
+
+  it('should return to the requested dashboard section from the shared sidebar', () => {
+    localStorage.setItem('adhd_specialist_appointments', JSON.stringify([appointment]));
+    fixture = TestBed.createComponent(AppointmentWorkspaceComponent);
+
+    fixture.componentInstance.navigateFromSidebar('sessions');
+
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/specialist-dashboard'], {
+      state: { activeSection: 'sessions' }
+    });
   });
 
   it('should finish a running session and return to the dashboard', () => {

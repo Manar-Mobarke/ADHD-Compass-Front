@@ -126,38 +126,8 @@
     }
   </main>
 
-  <aside class="case-sidebar" aria-label="القائمة الجانبية">
-    <div>
-      <a class="sidebar-brand" routerLink="/" aria-label="ADHD Compass - الصفحة الرئيسية">
-        <img src="ADHD-Logo.png" alt="" width="40" height="40" />
-        <div>
-          <strong>ADHD Compass</strong>
-          <small>بوابة المتخصصين</small>
-        </div>
-      </a>
-      <nav class="sidebar-nav" aria-label="التنقل الرئيسي">
-        <a routerLink="/specialist-dashboard" [queryParams]="{ view: 'calendar' }">
-          <span class="material-symbols-outlined" aria-hidden="true">calendar_today</span>
-          التقويم والمواعيد
-        </a>
-        <a routerLink="/specialist-dashboard" [queryParams]="{ view: 'sessions' }">
-          <span class="material-symbols-outlined" aria-hidden="true">video_chat</span>
-          الجلسات
-        </a>
-        <a class="current" aria-current="page" href="#case-profile">
-          <span class="material-symbols-outlined" aria-hidden="true">person</span>
-          الملف الشخصي
-        </a>
-      </nav>
-    </div>
-    <div class="sidebar-profile">
-      <img src="ADHD-Logo.png" alt="" width="40" height="40" />
-      <div>
-        <strong>د. عمر الشريف</strong>
-        <small>أخصائي نفسي سريري</small>
-      </div>
-    </div>
-  </aside>
+  <app-specialist-sidebar class="case-sidebar" [activeSection]="isSessionView ? null : 'case'"
+    (sectionSelected)="navigateFromSidebar($event)" (profileSelected)="openSpecialistProfile()" />
 </div>
 
 @if (reportDialogOpen() && reportTarget(); as target) {
